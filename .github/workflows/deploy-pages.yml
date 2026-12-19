@@ -36,6 +36,8 @@ jobs:
       - name: Prepare GitHub Pages artifacts
         run: |
           touch dist/.nojekyll
+          cp public/favicon.svg dist/favicon.svg
+          sed -i 's|<link rel="icon" href="/rendup_app/favicon.ico"/>|<link rel="icon" type="image/svg+xml" href="/rendup_app/favicon.svg"/>|' dist/index.html
           cp dist/index.html dist/404.html
 
       - name: Setup Pages
