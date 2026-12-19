@@ -16,7 +16,8 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { PrivacyProvider } from './src/theme/PrivacyContext';
-import { AppTabKey } from './src/types/fii';
+import { useResponsive } from './src/theme/responsive';
+import { AppTabKey, AuthMeData } from './src/types/fii';
 import { fetchAuthMe } from './src/services/rendupApi';
 import { SplashScreen } from './src/components/SplashScreen';
 import { AuthScreen } from './src/screens/AuthScreen';
@@ -26,6 +27,7 @@ import { SimuladorScreen } from './src/screens/SimuladorScreen';
 import { CarteiraScreen } from './src/screens/CarteiraScreen';
 import { ContaScreen } from './src/screens/ContaScreen';
 import { BottomTabBar } from './src/components/BottomTabBar';
+import { SideNavBar } from './src/components/SideNavBar';
 
 const RENDUP_FAVICON_DATA_URI =
   'data:image/svg+xml,' +
@@ -37,8 +39,10 @@ type AppStage = 'splash' | 'auth' | 'app';
 
 function AppShell() {
   const { colors, isDark } = useTheme();
+  const { isDesktop } = useResponsive();
   const [stage, setStage] = useState<AppStage>('splash');
   const [activeTab, setActiveTab] = useState<AppTabKey>('inicio');
+  const [authUser, setAuthUser] = useState<AuthMeData['user']>(null);
   const authCheckedRef = useRef<boolean | null>(null);
 
   const [fontsLoaded] = useFonts({
@@ -50,6 +54,18 @@ function AppShell() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+
+  const refreshSession = useCallback(() => {
+    return fetchAuthMe()
+      .then((res) => {
+        authCheckedRef.current = res.authenticated;
+        setAuthUser(res.authenticated ? res.user : null);
+      })
+      .catch(() => {
+        authCheckedRef.current = false;
+        setAuthUser(null);
+      });
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
@@ -64,14 +80,8 @@ function AppShell() {
       document.head.appendChild(link);
     }
 
-    fetchAuthMe()
-      .then((res) => {
-        authCheckedRef.current = res.authenticated;
-      })
-      .catch(() => {
-        authCheckedRef.current = false;
-      });
-  }, []);
+    refreshSession();
+  }, [refreshSession]);
 
   const handleSplashFinish = useCallback(() => {
     if (authCheckedRef.current === true) {
@@ -105,10 +115,12 @@ function AppShell() {
         <StatusBar style={isDark ? 'light' : 'dark'} />
         <AuthScreen
           onAuthenticated={() => {
+            refreshSession();
             setActiveTab('inicio');
             setStage('app');
           }}
           onContinueAsGuest={() => {
+            refreshSession();
             setActiveTab('inicio');
             setStage('app');
           }}
@@ -128,21 +140,54 @@ function AppShell() {
       case 'conta':
         return (
           <ContaScreen
-            onOpenAuthScreen={() => setStage('auth')}
+            onOpenAuthScreen={() => {
+              refreshSession();
+              setStage('auth');
+            }}
           />
         );
       case 'inicio':
       default:
-        return <HomeScreen />;
+        return (
+          <HomeScreen
+            user={authUser}
+            onOpenConta={() => setActiveTab('conta')}
+          />
+        );
     }
   };
 
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View style={[styles.root, { backgroundColor: colors.bgBase }]}>
+      <View
+        style={[
+          styles.root,
+          isDesktop && styles.rootDesktop,
+          { backgroundColor: colors.bgBase },
+        ]}
+      >
+        {isDesktop && (
+          <SideNavBar
+            activeTab={activeTab}
+            onSelectTab={(t) => {
+              setActiveTab(t);
+              refreshSession();
+            }}
+            user={authUser}
+          />
+        )}
         <View style={styles.content}>{renderScreen()}</View>
-        <BottomTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
+        {!isDesktop && (
+          <BottomTabBar
+            activeTab={activeTab}
+            onSelectTab={(t) => {
+              setActiveTab(t);
+              refreshSession();
+            }}
+            user={authUser}
+          />
+        )}
       </View>
     </>
   );
@@ -164,8 +209,12 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  rootDesktop: {
+    flexDirection: 'row',
+  },
   content: {
     flex: 1,
+    minWidth: 0,
   },
   loader: {
     flex: 1,

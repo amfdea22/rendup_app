@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -25,7 +26,8 @@ import {
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { usePrivacy } from '../theme/PrivacyContext';
-import { FiiQuote, RankingCategory } from '../types/fii';
+import { useResponsive } from '../theme/responsive';
+import { AuthMeData, FiiQuote, RankingCategory } from '../types/fii';
 import {
   FEATURED_TICKERS,
   fetchFeaturedFiis,
@@ -44,9 +46,15 @@ const RANKING_TABS: { key: RankingCategory; label: string }[] = [
   { key: 'dyMonthly', label: 'DY Mensal' },
 ];
 
-export function HomeScreen() {
+interface HomeScreenProps {
+  user?: AuthMeData['user'];
+  onOpenConta?: () => void;
+}
+
+export function HomeScreen({ user, onOpenConta }: HomeScreenProps = {}) {
   const { colors, isDark, toggleTheme } = useTheme();
   const { hideValues, togglePrivacy } = usePrivacy();
+  const { isDesktop, isSmallMobile, contentMaxWidth, horizontalPadding } = useResponsive();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
   const [quotes, setQuotes] = useState<FiiQuote[]>([]);
@@ -161,17 +169,26 @@ export function HomeScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Cabeçalho Fixo / Estático */}
-      <View style={styles.fixedHeader}>
-        <View style={styles.fixedHeaderInner}>
-          <View style={styles.brandRow}>
-            <RendupLogo size={36} />
+      <View style={[styles.fixedHeader, { paddingHorizontal: horizontalPadding }]}>
+        <View style={[styles.fixedHeaderInner, { maxWidth: contentMaxWidth }]}>
+          {isDesktop ? (
             <View>
-              <Text style={styles.brandName}>
-                Rend<Text style={styles.brandUp}>UP</Text>
+              <Text style={styles.desktopHeaderTitle}>Início</Text>
+              <Text style={styles.desktopHeaderSub}>
+                Cotações ao vivo da B3, rankings e agenda de dividendos
               </Text>
-              <Text style={styles.brandSub}>INVESTIMENTOS</Text>
             </View>
-          </View>
+          ) : (
+            <View style={styles.brandRow}>
+              <RendupLogo size={isSmallMobile ? 30 : 36} />
+              <View>
+                <Text style={styles.brandName}>
+                  Rend<Text style={styles.brandUp}>UP</Text>
+                </Text>
+                <Text style={styles.brandSub}>INVESTIMENTOS</Text>
+              </View>
+            </View>
+          )}
 
           <View style={styles.topActions}>
             <View
@@ -239,13 +256,47 @@ export function HomeScreen() {
                 color={colors.textPrimary}
               />
             </Pressable>
+
+            {onOpenConta && (
+              <Pressable
+                onPress={onOpenConta}
+                style={(s: InteractiveState) => [
+                  styles.navAvatarBtn,
+                  (s.hovered || s.pressed) && styles.menuHover,
+                ]}
+                accessibilityLabel={
+                  user ? `Conta de ${user.name}` : 'Acessar conta'
+                }
+              >
+                {user?.avatar_url ? (
+                  <Image
+                    source={{ uri: user.avatar_url }}
+                    style={styles.navAvatarImg}
+                  />
+                ) : (
+                  <Ionicons
+                    name="person-outline"
+                    size={16}
+                    color={colors.textPrimary}
+                  />
+                )}
+                {isDesktop && (
+                  <Text style={styles.navAvatarName} numberOfLines={1}>
+                    {user ? user.name.split(' ')[0] : 'Entrar'}
+                  </Text>
+                )}
+              </Pressable>
+            )}
           </View>
         </View>
       </View>
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -256,7 +307,7 @@ export function HomeScreen() {
           />
         }
       >
-        <View style={styles.container}>
+        <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
 
           {/* Hero & Search Card */}
           <View style={styles.heroCard}>
@@ -419,147 +470,154 @@ export function HomeScreen() {
             </ScrollView>
           )}
 
-          {/* Rankings de FIIs */}
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleRow}>
-              <Ionicons name="trophy-outline" size={18} color={colors.gold} />
-              <Text style={styles.sectionTitle}>
-                Rankings de Fundos Imobiliários
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.segmentControl}>
-            {RANKING_TABS.map((tab) => {
-              const active = rankingTab === tab.key;
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => setRankingTab(tab.key)}
-                  style={(s: InteractiveState) => [
-                    styles.segmentBtn,
-                    active && styles.segmentBtnActive,
-                    !active && (s.hovered || s.pressed) && styles.menuHover,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.segmentText,
-                      active && styles.segmentTextActive,
-                    ]}
-                  >
-                    {tab.label}
+          {/* Grid Responsivo: Rankings + Agenda lado a lado no Desktop */}
+          <View style={isDesktop ? styles.desktopTwoCol : undefined}>
+            <View style={isDesktop ? styles.desktopCol : undefined}>
+              {/* Rankings de FIIs */}
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionTitleRow}>
+                  <Ionicons name="trophy-outline" size={18} color={colors.gold} />
+                  <Text style={styles.sectionTitle}>
+                    Rankings de Fundos Imobiliários
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+                </View>
+              </View>
 
-          <View style={styles.cardList}>
-            {rankedFiis.map((item, idx) => {
-              const highlightMetric =
-                rankingTab === 'dy12m'
-                  ? `${formatPct(item.dy12m)} a.a.`
-                  : rankingTab === 'dyMonthly'
-                    ? `${formatPct(item.dyMonthly)} a.m.`
-                    : `Div: ${formatDividend(item.lastDividend)}`;
-
-              return (
-                <Pressable
-                  key={item.ticker}
-                  onPress={() => setSelectedFii(item)}
-                  style={(s: InteractiveState) => [
-                    styles.rankRow,
-                    idx < rankedFiis.length - 1 && styles.rankRowBorder,
-                    (s.hovered || s.pressed) && styles.rowHover,
-                  ]}
-                >
-                  <View style={styles.rankLeft}>
-                    <View
-                      style={[
-                        styles.rankBadge,
-                        idx === 0 && styles.rankBadgeTop,
+              <View style={styles.segmentControl}>
+                {RANKING_TABS.map((tab) => {
+                  const active = rankingTab === tab.key;
+                  return (
+                    <Pressable
+                      key={tab.key}
+                      onPress={() => setRankingTab(tab.key)}
+                      style={(s: InteractiveState) => [
+                        styles.segmentBtn,
+                        active && styles.segmentBtnActive,
+                        !active && (s.hovered || s.pressed) && styles.menuHover,
                       ]}
                     >
                       <Text
                         style={[
-                          styles.rankBadgeText,
-                          idx === 0 && styles.rankBadgeTextTop,
+                          styles.segmentText,
+                          active && styles.segmentTextActive,
                         ]}
                       >
-                        {idx + 1}
+                        {tab.label}
                       </Text>
-                    </View>
-                    <View style={styles.rankInfo}>
-                      <Text style={styles.rankTicker}>{item.ticker}</Text>
-                      <Text style={styles.rankName} numberOfLines={1}>
-                        {item.shortName}
-                      </Text>
-                    </View>
-                  </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-                  <View style={styles.rankRight}>
-                    <Text style={styles.rankPrice}>
-                      {formatBRL(item.price)}
-                    </Text>
-                    <Text style={styles.rankMetric}>{highlightMetric}</Text>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
+              <View style={styles.cardList}>
+                {rankedFiis.map((item, idx) => {
+                  const highlightMetric =
+                    rankingTab === 'dy12m'
+                      ? `${formatPct(item.dy12m)} a.a.`
+                      : rankingTab === 'dyMonthly'
+                        ? `${formatPct(item.dyMonthly)} a.m.`
+                        : `Div: ${formatDividend(item.lastDividend)}`;
 
-          {/* Agenda de Dividendos B3 */}
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionTitleRow}>
-              <Ionicons
-                name="calendar-outline"
-                size={18}
-                color={colors.royalBright}
-              />
-              <Text style={styles.sectionTitle}>Agenda de Dividendos B3</Text>
+                  return (
+                    <Pressable
+                      key={item.ticker}
+                      onPress={() => setSelectedFii(item)}
+                      style={(s: InteractiveState) => [
+                        styles.rankRow,
+                        idx < rankedFiis.length - 1 && styles.rankRowBorder,
+                        (s.hovered || s.pressed) && styles.rowHover,
+                      ]}
+                    >
+                      <View style={styles.rankLeft}>
+                        <View
+                          style={[
+                            styles.rankBadge,
+                            idx === 0 && styles.rankBadgeTop,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.rankBadgeText,
+                              idx === 0 && styles.rankBadgeTextTop,
+                            ]}
+                          >
+                            {idx + 1}
+                          </Text>
+                        </View>
+                        <View style={styles.rankInfo}>
+                          <Text style={styles.rankTicker}>{item.ticker}</Text>
+                          <Text style={styles.rankName} numberOfLines={1}>
+                            {item.shortName}
+                          </Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.rankRight}>
+                        <Text style={styles.rankPrice}>
+                          {formatBRL(item.price)}
+                        </Text>
+                        <Text style={styles.rankMetric}>{highlightMetric}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-          </View>
 
-          <View style={styles.cardList}>
-            {quotes.map((q, idx) => (
-              <Pressable
-                key={`agenda-${q.ticker}`}
-                onPress={() => setSelectedFii(q)}
-                style={(s: InteractiveState) => [
-                  styles.agendaRow,
-                  idx < quotes.length - 1 && styles.rankRowBorder,
-                  (s.hovered || s.pressed) && styles.rowHover,
-                ]}
-              >
-                <View style={styles.agendaLeft}>
-                  <Text style={styles.rankTicker}>{q.ticker}</Text>
-                  <Text style={styles.rankName} numberOfLines={1}>
-                    {q.shortName}
-                  </Text>
+            <View style={isDesktop ? styles.desktopCol : undefined}>
+              {/* Agenda de Dividendos B3 */}
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionTitleRow}>
+                  <Ionicons
+                    name="calendar-outline"
+                    size={18}
+                    color={colors.royalBright}
+                  />
+                  <Text style={styles.sectionTitle}>Agenda de Dividendos B3</Text>
                 </View>
+              </View>
 
-                <View style={styles.agendaMid}>
-                  <Text style={styles.agendaLabel}>Últ. Div.</Text>
-                  <Text style={styles.agendaValEmerald}>
-                    {formatDividend(q.lastDividend)}
-                  </Text>
-                </View>
+              <View style={styles.cardList}>
+                {quotes.map((q, idx) => (
+                  <Pressable
+                    key={`agenda-${q.ticker}`}
+                    onPress={() => setSelectedFii(q)}
+                    style={(s: InteractiveState) => [
+                      styles.agendaRow,
+                      idx < quotes.length - 1 && styles.rankRowBorder,
+                      (s.hovered || s.pressed) && styles.rowHover,
+                    ]}
+                  >
+                    <View style={styles.agendaLeft}>
+                      <Text style={styles.rankTicker}>{q.ticker}</Text>
+                      <Text style={styles.rankName} numberOfLines={1}>
+                        {q.shortName}
+                      </Text>
+                    </View>
 
-                <View style={styles.agendaRight}>
-                  <Text style={styles.agendaLabel}>DY 12M</Text>
-                  <Text style={styles.agendaVal}>
-                    {q.dy12m ? formatPct(q.dy12m) : '--'}
-                  </Text>
-                </View>
+                    <View style={styles.agendaMid}>
+                      <Text style={styles.agendaLabel}>Últ. Div.</Text>
+                      <Text style={styles.agendaValEmerald}>
+                        {formatDividend(q.lastDividend)}
+                      </Text>
+                    </View>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={16}
-                  color={colors.textMuted}
-                />
-              </Pressable>
-            ))}
+                    <View style={styles.agendaRight}>
+                      <Text style={styles.agendaLabel}>DY 12M</Text>
+                      <Text style={styles.agendaVal}>
+                        {q.dy12m ? formatPct(q.dy12m) : '--'}
+                      </Text>
+                    </View>
+
+                    <Ionicons
+                      name="chevron-forward"
+                      size={16}
+                      color={colors.textMuted}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+            </View>
           </View>
 
           <Text style={styles.footerNote}>
@@ -895,5 +953,50 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       fontFamily: fonts.regular, fontSize: 11,
       color: colors.textMuted,
       marginTop: 4,
+    },
+    desktopHeaderTitle: {
+      fontFamily: fonts.titleExtraBold,
+      fontSize: 20,
+      color: colors.textPrimary,
+    },
+    desktopHeaderSub: {
+      fontFamily: fonts.regular,
+      fontSize: 12,
+      color: colors.textSecondary,
+      marginTop: 1,
+    },
+    desktopTwoCol: {
+      flexDirection: 'row',
+      gap: 20,
+      alignItems: 'flex-start',
+    },
+    desktopCol: {
+      flex: 1,
+      minWidth: 0,
+    },
+    navAvatarBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      height: 34,
+      paddingHorizontal: 6,
+      borderRadius: 999,
+      backgroundColor: colors.bgElevated,
+      borderWidth: 1,
+      borderColor: colors.borderSubtle,
+    },
+    navAvatarImg: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderColor: colors.royalBright,
+    },
+    navAvatarName: {
+      fontFamily: fonts.bold,
+      fontSize: 12,
+      color: colors.textPrimary,
+      maxWidth: 92,
+      paddingRight: 4,
     },
   });

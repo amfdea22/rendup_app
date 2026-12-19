@@ -21,6 +21,7 @@ import {
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { usePrivacy } from '../theme/PrivacyContext';
+import { useResponsive } from '../theme/responsive';
 import { AuthMeData } from '../types/fii';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import {
@@ -38,6 +39,7 @@ interface ContaScreenProps {
 export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
   const { colors, isDark, mode, setMode } = useTheme();
   const { hideValues, setHideValues } = usePrivacy();
+  const { isDesktop, contentMaxWidth, horizontalPadding } = useResponsive();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
   const [auth, setAuth] = useState<AuthMeData | null>(null);
@@ -104,8 +106,8 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.fixedHeader}>
-        <View style={styles.fixedHeaderInner}>
+      <View style={[styles.fixedHeader, { paddingHorizontal: horizontalPadding }]}>
+        <View style={[styles.fixedHeaderInner, { maxWidth: contentMaxWidth }]}>
           <Text style={styles.pageTitle}>Minha Conta</Text>
           <Text style={styles.pageSub}>
             Perfil RendUP, aparência, privacidade e status de conexão
@@ -115,10 +117,15 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.container}>
+        <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
+          <View style={isDesktop ? styles.desktopTwoCol : undefined}>
+            <View style={isDesktop ? styles.desktopCol : undefined}>
 
           <View style={styles.profileCard}>
             {avatarUrl ? (
@@ -285,6 +292,8 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
           )}
 
           {/* Aparência do App */}
+          </View>
+          <View style={isDesktop ? styles.desktopCol : undefined}>
           <View style={styles.card}>
             <View style={styles.themeHeader}>
               <Ionicons
@@ -402,6 +411,8 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
                 </Text>
               </View>
             </View>
+          </View>
+          </View>
           </View>
         </View>
       </ScrollView>
@@ -602,4 +613,6 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       textTransform: 'uppercase',
     },
     infoVal: { fontSize: 13, fontFamily: fonts.bold, color: colors.textPrimary, marginTop: 2 },
+    desktopTwoCol: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+    desktopCol: { flex: 1, minWidth: 0 },
   });

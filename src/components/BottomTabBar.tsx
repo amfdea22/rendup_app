@@ -1,16 +1,17 @@
 import React, { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../theme/colors';
 import { glassMenuHoverStyle, InteractiveState } from '../theme/glass';
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
-import { AppTabKey } from '../types/fii';
+import { AppTabKey, AuthMeData } from '../types/fii';
 
 interface BottomTabBarProps {
   activeTab: AppTabKey;
   onSelectTab: (tab: AppTabKey) => void;
+  user?: AuthMeData['user'];
 }
 
 interface TabItemConfig {
@@ -28,7 +29,7 @@ const TABS: TabItemConfig[] = [
   { key: 'conta', label: 'Conta', icon: 'person-outline', activeIcon: 'person' },
 ];
 
-export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
+export function BottomTabBar({ activeTab, onSelectTab, user }: BottomTabBarProps) {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -51,11 +52,21 @@ export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
               accessibilityLabel={tab.label}
             >
               <View style={[styles.iconPill, isActive && styles.iconPillActive]}>
-                <Ionicons
-                  name={isActive ? tab.activeIcon : tab.icon}
-                  size={20}
-                  color={isActive ? colors.royalBright : colors.textMuted}
-                />
+                {tab.key === 'conta' && user?.avatar_url ? (
+                  <Image
+                    source={{ uri: user.avatar_url }}
+                    style={[
+                      styles.tabAvatar,
+                      isActive && styles.tabAvatarActive,
+                    ]}
+                  />
+                ) : (
+                  <Ionicons
+                    name={isActive ? tab.activeIcon : tab.icon}
+                    size={20}
+                    color={isActive ? colors.royalBright : colors.textMuted}
+                  />
+                )}
               </View>
               <Text
                 style={[styles.tabLabel, isActive && styles.tabLabelActive]}
@@ -83,7 +94,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       alignItems: 'center',
       justifyContent: 'space-around',
       width: '100%',
-      maxWidth: 520,
+      maxWidth: 780,
       alignSelf: 'center',
       paddingTop: 6,
       paddingBottom: 6,
@@ -113,6 +124,16 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     iconPillActive: {
       backgroundColor: colors.royalSoft,
+    },
+    tabAvatar: {
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 1.5,
+      borderColor: colors.borderStrong,
+    },
+    tabAvatarActive: {
+      borderColor: colors.royalBright,
     },
     tabLabel: {
       fontSize: 11,

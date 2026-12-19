@@ -21,6 +21,7 @@ import {
 } from '../theme/glass';
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
+import { useResponsive } from '../theme/responsive';
 import { FiiQuote } from '../types/fii';
 import {
   FEATURED_TICKERS,
@@ -32,6 +33,7 @@ import {
 
 export function SimuladorScreen() {
   const { colors, isDark } = useTheme();
+  const { isDesktop, contentMaxWidth, horizontalPadding } = useResponsive();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
   const [tickerInput, setTickerInput] = useState('MXRF11');
@@ -114,8 +116,8 @@ export function SimuladorScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.fixedHeader}>
-        <View style={styles.fixedHeaderInner}>
+      <View style={[styles.fixedHeader, { paddingHorizontal: horizontalPadding }]}>
+        <View style={[styles.fixedHeaderInner, { maxWidth: contentMaxWidth }]}>
           <Text style={styles.pageTitle}>Simulador Bola de Neve</Text>
           <Text style={styles.pageSub}>
             Simule cotas inteiras, reinvestimento de dividendos e Número Mágico
@@ -125,10 +127,15 @@ export function SimuladorScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.container}>
+        <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
+          <View style={isDesktop ? styles.desktopTwoCol : undefined}>
+            <View style={isDesktop ? styles.desktopCol : undefined}>
 
           <View style={styles.card}>
             <Text style={styles.label}>Ativo (FII da B3)</Text>
@@ -252,7 +259,9 @@ export function SimuladorScreen() {
               </View>
             </View>
           </View>
+          </View>
 
+          <View style={isDesktop ? styles.desktopCol : undefined}>
           <View style={styles.resultCard}>
             <View style={styles.resultHeader}>
               <Ionicons name="sparkles-outline" size={18} color={colors.emerald} />
@@ -292,6 +301,8 @@ export function SimuladorScreen() {
                 </Text>
               </View>
             )}
+          </View>
+          </View>
           </View>
         </View>
       </ScrollView>
@@ -450,4 +461,6 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     magicText: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.textPrimary, lineHeight: 17 },
     bold: { fontFamily: fonts.extraBold },
+    desktopTwoCol: { flexDirection: 'row', gap: 20, alignItems: 'flex-start' },
+    desktopCol: { flex: 1, minWidth: 0 },
   });

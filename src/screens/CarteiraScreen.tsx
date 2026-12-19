@@ -25,6 +25,7 @@ import {
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { usePrivacy } from '../theme/PrivacyContext';
+import { useResponsive } from '../theme/responsive';
 import {
   CarteiraSubTab,
   PortfolioData,
@@ -75,7 +76,9 @@ function formatDateBr(iso: string): string {
 export function CarteiraScreen() {
   const { colors, isDark } = useTheme();
   const { hideValues, togglePrivacy, maskValue } = usePrivacy();
+  const { isDesktop, isTablet, contentMaxWidth, horizontalPadding } = useResponsive();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+  const kpiWidthPct = isDesktop || isTablet ? '23.5%' : '48%';
   const money = useCallback((v: number) => maskValue(formatBRL(v)), [maskValue]);
 
   const [portfolios, setPortfolios] = useState<PortfolioListItem[]>([]);
@@ -324,7 +327,7 @@ export function CarteiraScreen() {
         </View>
 
         <View style={styles.kpiGrid}>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, { width: kpiWidthPct }]}>
             <Text style={styles.kpiLabel}>Lucro Total</Text>
             <Text
               style={[
@@ -338,7 +341,7 @@ export function CarteiraScreen() {
               Capital: {money(s.ganho_capital)}
             </Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, { width: kpiWidthPct }]}>
             <Text style={styles.kpiLabel}>Proventos 12M</Text>
             <Text style={[styles.kpiValue, { color: colors.gold }]}>
               {money(s.proventos_12m)}
@@ -347,7 +350,7 @@ export function CarteiraScreen() {
               Média: {money(s.avg_proventos_12m)}/mês
             </Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, { width: kpiWidthPct }]}>
             <Text style={styles.kpiLabel}>Variação</Text>
             <Text
               style={[
@@ -361,7 +364,7 @@ export function CarteiraScreen() {
               {data.positions_meta.in_profit}/{data.positions_meta.total} em lucro
             </Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, { width: kpiWidthPct }]}>
             <Text style={styles.kpiLabel}>Dividendos Acum.</Text>
             <Text style={[styles.kpiValue, { color: colors.emerald }]}>
               {money(s.dividendos_recebidos)}
@@ -372,23 +375,51 @@ export function CarteiraScreen() {
           </View>
         </View>
 
-        {/* Alocação por Classe (Donut SVG) */}
-        <Text style={styles.sectionTitle}>Alocação por Classe</Text>
-        <View style={styles.card}>
-          {data.allocation.length === 0 ? (
-            <Text style={styles.emptyText}>Sem alocação registrada.</Text>
-          ) : (
-            <AllocationDonutChart
-              slices={data.allocation.map((al) => ({
-                label: al.asset_class,
-                value: al.value,
-                pct: al.pct,
-                formattedValue: money(al.value),
-              }))}
-              centerTitle={money(s.patrimonio_total)}
-              centerSubtitle="Patrimônio"
-            />
-          )}
+        <View style={isDesktop ? styles.desktopTwoCol : undefined}>
+          <View style={isDesktop ? styles.desktopCol : undefined}>
+            {/* Alocação por Classe (Donut SVG) */}
+            <Text style={styles.sectionTitle}>Alocação por Classe</Text>
+            <View style={styles.card}>
+              {data.allocation.length === 0 ? (
+                <Text style={styles.emptyText}>Sem alocação registrada.</Text>
+              ) : (
+                <AllocationDonutChart
+                  slices={data.allocation.map((al) => ({
+                    label: al.asset_class,
+                    value: al.value,
+                    pct: al.pct,
+                    formattedValue: money(al.value),
+                  }))}
+                  centerTitle={money(s.patrimonio_total)}
+                  centerSubtitle="Patrimônio"
+                />
+              )}
+            </View>
+          </View>
+
+          <View style={isDesktop ? styles.desktopCol : undefined}>
+            {/* Evolução recente (Área + Linha SVG) */}
+            {data.evolution.length > 0 && (
+              <>
+                <Text style={styles.sectionTitle}>Evolução do Patrimônio</Text>
+                <View style={styles.card}>
+                  <DualAreaLineChart
+                    points={data.evolution.map((pt) => ({
+                      label: pt.label,
+                      primary: pt.total,
+                      secondary: pt.applied,
+                    }))}
+                    primaryLabel="Patrimônio"
+                    secondaryLabel="Aplicado"
+                    primaryColor={colors.royal}
+                    secondaryColor={colors.textMuted}
+                    formatValue={formatBRL}
+                    gradientId="evoGradResumo"
+                  />
+                </View>
+              </>
+            )}
+          </View>
         </View>
 
         {/* Destaques */}
@@ -414,28 +445,6 @@ export function CarteiraScreen() {
                   </Text>
                 </View>
               )}
-            </View>
-          </>
-        )}
-
-        {/* Evolução recente (Área + Linha SVG) */}
-        {data.evolution.length > 0 && (
-          <>
-            <Text style={styles.sectionTitle}>Evolução do Patrimônio</Text>
-            <View style={styles.card}>
-              <DualAreaLineChart
-                points={data.evolution.map((pt) => ({
-                  label: pt.label,
-                  primary: pt.total,
-                  secondary: pt.applied,
-                }))}
-                primaryLabel="Patrimônio"
-                secondaryLabel="Aplicado"
-                primaryColor={colors.royal}
-                secondaryColor={colors.textMuted}
-                formatValue={formatBRL}
-                gradientId="evoGradResumo"
-              />
             </View>
           </>
         )}
@@ -968,8 +977,8 @@ export function CarteiraScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       {/* Cabeçalho Fixo / Estático */}
-      <View style={styles.fixedHeader}>
-        <View style={styles.fixedHeaderInner}>
+      <View style={[styles.fixedHeader, { paddingHorizontal: horizontalPadding }]}>
+        <View style={[styles.fixedHeaderInner, { maxWidth: contentMaxWidth }]}>
           <View style={{ flex: 1 }}>
             <Text style={styles.pageTitle}>Minha Carteira</Text>
             <Text style={styles.pageSub}>
@@ -1009,7 +1018,10 @@ export function CarteiraScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -1020,7 +1032,7 @@ export function CarteiraScreen() {
           />
         }
       >
-        <View style={styles.container}>
+        <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
 
           {/* Barra de Ações: Sincronizar B3 + Novo Lançamento */}
           <View style={styles.actionsBar}>
@@ -1731,4 +1743,6 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       fontSize: 13,
       color: colors.emeraldOnSolid,
     },
+    desktopTwoCol: { flexDirection: 'row', gap: 18, alignItems: 'flex-start' },
+    desktopCol: { flex: 1, minWidth: 0 },
   });

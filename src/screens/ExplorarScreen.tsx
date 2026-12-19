@@ -20,6 +20,7 @@ import {
 } from '../theme/glass';
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
+import { useResponsive } from '../theme/responsive';
 import { FiiQuote, PriceTargetItem } from '../types/fii';
 import {
   addFavorite,
@@ -47,7 +48,9 @@ const SEGMENTS = [
 
 export function ExplorarScreen() {
   const { colors, isDark } = useTheme();
+  const { isDesktop, isTablet, contentMaxWidth, horizontalPadding } = useResponsive();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
+  const cardWidthPct = isDesktop ? '32%' : isTablet ? '48.8%' : '100%';
 
   const [quotes, setQuotes] = useState<FiiQuote[]>([]);
   const [favoriteSet, setFavoriteSet] = useState<Set<string>>(new Set());
@@ -137,8 +140,8 @@ export function ExplorarScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <View style={styles.fixedHeader}>
-        <View style={styles.fixedHeaderInner}>
+      <View style={[styles.fixedHeader, { paddingHorizontal: horizontalPadding }]}>
+        <View style={[styles.fixedHeaderInner, { maxWidth: contentMaxWidth }]}>
           <Text style={styles.pageTitle}>Explorar FIIs</Text>
           <Text style={styles.pageSub}>
             Catálogo B3 com Favoritos, Preço-Alvo e Dividend Yield
@@ -148,7 +151,10 @@ export function ExplorarScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingHorizontal: horizontalPadding },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -162,7 +168,7 @@ export function ExplorarScreen() {
           />
         }
       >
-        <View style={styles.container}>
+        <View style={[styles.container, { maxWidth: contentMaxWidth }]}>
 
           <View style={styles.searchWrap}>
             <Ionicons name="search-outline" size={18} color={colors.textMuted} />
@@ -221,7 +227,7 @@ export function ExplorarScreen() {
               <SkeletonBox height={110} borderRadius={14} />
             </View>
           ) : (
-            <View style={styles.list}>
+            <View style={[styles.list, (isTablet || isDesktop) && styles.listGrid]}>
               {filtered.map((q) => {
                 const pos = q.changePct >= 0;
                 const seg = segmentByTicker[q.ticker] || 'FII';
@@ -236,6 +242,7 @@ export function ExplorarScreen() {
                     onPress={() => setSelectedFii(q)}
                     style={(s: InteractiveState) => [
                       styles.card,
+                      { width: cardWidthPct },
                       s.hovered && styles.cardHover,
                       s.pressed && styles.cardPressed,
                     ]}
@@ -405,6 +412,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
     segText: { fontSize: 12, fontFamily: fonts.bold, color: colors.textSecondary },
     segTextActive: { color: colors.white },
     list: { gap: 10 },
+    listGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
     card: {
       ...glassCardStyle(isDark),
       borderRadius: 14,
