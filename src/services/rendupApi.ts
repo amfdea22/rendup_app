@@ -1,0 +1,821 @@
+import { Platform } from 'react-native';
+import {
+  AuthMeData,
+  FavoriteItem,
+  FiiQuote,
+  PortfolioData,
+  PortfolioListItem,
+  PortfolioPosition,
+  PriceTargetItem,
+} from '../types/fii';
+
+export const FEATURED_TICKERS = [
+  'MXRF11',
+  'HGLG11',
+  'XPML11',
+  'BTLG11',
+  'KNRI11',
+  'VISC11',
+  'KNCR11',
+  'GARE11',
+] as const;
+
+export const EXPLORE_CATALOG: { ticker: string; segment: string }[] = [
+  { ticker: 'MXRF11', segment: 'Papel (CRI)' },
+  { ticker: 'KNCR11', segment: 'Papel (CRI)' },
+  { ticker: 'CPTS11', segment: 'Papel (CRI)' },
+  { ticker: 'IRDM11', segment: 'Papel (CRI)' },
+  { ticker: 'HGLG11', segment: 'Logística' },
+  { ticker: 'BTLG11', segment: 'Logística' },
+  { ticker: 'XPLG11', segment: 'Logística' },
+  { ticker: 'GARE11', segment: 'Híbrido' },
+  { ticker: 'XPML11', segment: 'Shopping' },
+  { ticker: 'VISC11', segment: 'Shopping' },
+  { ticker: 'KNRI11', segment: 'Híbrido' },
+  { ticker: 'HGRU11', segment: 'Renda Urbana' },
+];
+
+export function getApiBaseUrl(): string {
+  const envUrl = process.env.EXPO_PUBLIC_RENDUP_API_URL;
+  if (envUrl && envUrl.trim().length > 0) {
+    return envUrl.trim().replace(/\/+$/, '');
+  }
+  if (Platform.OS === 'android') {
+    return 'http://10.0.2.2:8765';
+  }
+  return 'http://localhost:8765';
+}
+
+const FALLBACK_FIIS: Record<string, FiiQuote> = {
+  MXRF11: {
+    ticker: 'MXRF11',
+    shortName: 'Maxi Renda FII',
+    price: 9.72,
+    changePct: 0.41,
+    lastDividend: 0.1,
+    dyMonthly: 1.03,
+    dy12m: 12.14,
+  },
+  HGLG11: {
+    ticker: 'HGLG11',
+    shortName: 'CSHG Logística FII',
+    price: 158.4,
+    changePct: 0.25,
+    lastDividend: 1.1,
+    dyMonthly: 0.69,
+    dy12m: 8.33,
+  },
+  XPML11: {
+    ticker: 'XPML11',
+    shortName: 'XP Malls FII',
+    price: 104.85,
+    changePct: -0.18,
+    lastDividend: 0.92,
+    dyMonthly: 0.88,
+    dy12m: 10.52,
+  },
+  BTLG11: {
+    ticker: 'BTLG11',
+    shortName: 'BTG Pactual Logística',
+    price: 98.2,
+    changePct: 0.52,
+    lastDividend: 0.78,
+    dyMonthly: 0.79,
+    dy12m: 9.48,
+  },
+  KNRI11: {
+    ticker: 'KNRI11',
+    shortName: 'Kinea Renda Imobiliária',
+    price: 141.1,
+    changePct: -0.12,
+    lastDividend: 1.0,
+    dyMonthly: 0.71,
+    dy12m: 8.5,
+  },
+  VISC11: {
+    ticker: 'VISC11',
+    shortName: 'Vinci Shopping Centers',
+    price: 106.5,
+    changePct: 0.33,
+    lastDividend: 0.81,
+    dyMonthly: 0.76,
+    dy12m: 9.12,
+  },
+  KNCR11: {
+    ticker: 'KNCR11',
+    shortName: 'Kinea Rendimentos Imob.',
+    price: 103.9,
+    changePct: 0.19,
+    lastDividend: 1.05,
+    dyMonthly: 1.01,
+    dy12m: 11.86,
+  },
+  GARE11: {
+    ticker: 'GARE11',
+    shortName: 'Guardian Real Estate',
+    price: 8.95,
+    changePct: 0.67,
+    lastDividend: 0.087,
+    dyMonthly: 0.97,
+    dy12m: 11.66,
+  },
+  CPTS11: {
+    ticker: 'CPTS11',
+    shortName: 'Capitânia Securities II',
+    price: 7.42,
+    changePct: 0.27,
+    lastDividend: 0.075,
+    dyMonthly: 1.01,
+    dy12m: 11.9,
+  },
+  IRDM11: {
+    ticker: 'IRDM11',
+    shortName: 'Iridium Recebíveis Imob.',
+    price: 68.5,
+    changePct: -0.22,
+    lastDividend: 0.72,
+    dyMonthly: 1.05,
+    dy12m: 12.4,
+  },
+  XPLG11: {
+    ticker: 'XPLG11',
+    shortName: 'XP Log FII',
+    price: 96.8,
+    changePct: 0.15,
+    lastDividend: 0.78,
+    dyMonthly: 0.81,
+    dy12m: 9.65,
+  },
+  HGRU11: {
+    ticker: 'HGRU11',
+    shortName: 'CSHG Renda Urbana',
+    price: 124.3,
+    changePct: 0.31,
+    lastDividend: 0.85,
+    dyMonthly: 0.68,
+    dy12m: 8.95,
+  },
+};
+
+function normalizeQuote(raw: Record<string, unknown>, fallbackTicker: string): FiiQuote {
+  return {
+    ticker: String(raw.ticker || fallbackTicker).toUpperCase().replace('.SA', ''),
+    shortName: String(raw.shortName || raw.longName || raw.ticker || fallbackTicker),
+    price: Number(raw.price || 0),
+    changePct: Number(raw.changePct || 0),
+    lastDividend: Number(raw.lastDividend || 0),
+    dyMonthly: Number(raw.dyMonthly || 0),
+    dy12m: Number(raw.dy12m || 0),
+    dividends12mSum:
+      raw.dividends12mSum !== undefined ? Number(raw.dividends12mSum) : undefined,
+    dividendCount12m:
+      raw.dividendCount12m !== undefined ? Number(raw.dividendCount12m) : undefined,
+    currency: String(raw.currency || 'BRL'),
+    fetchedAt: raw.fetchedAt ? String(raw.fetchedAt) : undefined,
+  };
+}
+
+export async function fetchFiiQuote(
+  rawTicker: string,
+  forceRefresh = false
+): Promise<FiiQuote> {
+  const ticker = rawTicker.trim().toUpperCase().replace('.SA', '');
+  if (!ticker || !/^[A-Z0-9]{4,8}$/.test(ticker)) {
+    throw new Error('Informe um ticker válido da B3 (ex: MXRF11, HGLG11).');
+  }
+
+  const baseUrl = getApiBaseUrl();
+  const url = `${baseUrl}/api/fii?ticker=${encodeURIComponent(ticker)}&refresh=${forceRefresh ? '1' : '0'}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error || `Ticker '${ticker}' não encontrado na B3.`);
+    }
+    return normalizeQuote(data, ticker);
+  } catch (err) {
+    if (FALLBACK_FIIS[ticker]) {
+      return FALLBACK_FIIS[ticker];
+    }
+    if (err instanceof Error && err.name === 'AbortError') {
+      throw new Error('Tempo esgotado ao consultar a API local do RendUP.');
+    }
+    throw err instanceof Error
+      ? err
+      : new Error(`Não foi possível consultar ${ticker}.`);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export async function fetchTickersList(
+  tickers: readonly string[],
+  forceRefresh = false
+): Promise<{ quotes: FiiQuote[]; isLive: boolean }> {
+  const baseUrl = getApiBaseUrl();
+  const results = await Promise.all(
+    tickers.map(async (ticker) => {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
+      try {
+        const res = await fetch(
+          `${baseUrl}/api/fii?ticker=${encodeURIComponent(ticker)}&refresh=${forceRefresh ? '1' : '0'}`,
+          { signal: controller.signal }
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        return normalizeQuote(json, ticker);
+      } catch {
+        return null;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    })
+  );
+
+  const liveQuotes = results.filter((q): q is FiiQuote => q !== null);
+  if (liveQuotes.length > 0) {
+    return { quotes: liveQuotes, isLive: true };
+  }
+
+  return {
+    quotes: tickers
+      .map((t) => FALLBACK_FIIS[t])
+      .filter((q): q is FiiQuote => Boolean(q)),
+    isLive: false,
+  };
+}
+
+export async function fetchFeaturedFiis(
+  forceRefresh = false
+): Promise<{ quotes: FiiQuote[]; isLive: boolean }> {
+  return fetchTickersList(FEATURED_TICKERS, forceRefresh);
+}
+
+export async function fetchPortfoliosList(): Promise<PortfolioListItem[]> {
+  const baseUrl = getApiBaseUrl();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(`${baseUrl}/api/portfolios?_ts=${Date.now()}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('offline');
+    const data = await res.json();
+    return Array.isArray(data) && data.length > 0
+      ? data
+      : [{ id: 1, name: 'Aposentadoria' }];
+  } catch {
+    return [{ id: 1, name: 'Carteira Demo' }];
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function normalizePosition(it: Record<string, unknown>): PortfolioPosition {
+  return {
+    ticker: String(it.ticker || ''),
+    shortName: String(it.shortName || it.ticker || ''),
+    asset_class: String(it.asset_class || 'FIIs'),
+    quantity: Number(it.quantity || 0),
+    avg_price: Number(it.avg_price || 0),
+    current_price: Number(it.current_price || 0),
+    day_change_pct: Number(it.day_change_pct || 0),
+    total_value: Number(it.total_value ?? it.current_value ?? 0),
+    invested: Number(it.invested || 0),
+    capital_gain: Number(it.capital_gain ?? it.profit ?? 0),
+    proventos: Number(it.proventos || 0),
+    variation_pct: Number(it.variation_pct || 0),
+    profitability_pct: Number(it.profitability_pct ?? it.profit_pct ?? 0),
+    portfolio_pct: Number(it.portfolio_pct || 0),
+    note: Number(it.note || 10),
+    ideal_pct: Number(it.ideal_pct || 10),
+    should_buy: Boolean(it.should_buy),
+  };
+}
+
+export async function fetchPortfolio(portfolioId = 1): Promise<PortfolioData> {
+  const baseUrl = getApiBaseUrl();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+  try {
+    const res = await fetch(`${baseUrl}/api/portfolio?id=${portfolioId}&_ts=${Date.now()}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('Falha ao carregar carteira.');
+    const data = await res.json();
+
+    const rawItems: Record<string, unknown>[] = Array.isArray(data?.analise?.all_items)
+      ? data.analise.all_items
+      : [];
+    const allItems = rawItems.map(normalizePosition);
+
+    const classes = Array.isArray(data?.classes)
+      ? data.classes.map((cls: Record<string, unknown>) => ({
+          asset_class: String(cls.asset_class || ''),
+          count: Number(cls.count || 0),
+          total_value: Number(cls.total_value || 0),
+          total_invested: Number(cls.total_invested || 0),
+          variation_pct: Number(cls.variation_pct || 0),
+          profitability_pct: Number(cls.profitability_pct || 0),
+          portfolio_pct: Number(cls.portfolio_pct || 0),
+          target_pct: Number(cls.target_pct || 0),
+          proventos: Number(cls.proventos || 0),
+          items: Array.isArray(cls.items)
+            ? (cls.items as Record<string, unknown>[]).map(normalizePosition)
+            : [],
+        }))
+      : [];
+
+    return {
+      portfolio: data.portfolio || { id: portfolioId, name: 'Principal' },
+      summary: {
+        patrimonio_total: Number(data?.summary?.patrimonio_total || 0),
+        valor_investido: Number(data?.summary?.valor_investido || 0),
+        variacao_pct: Number(data?.summary?.variacao_pct || 0),
+        lucro_total: Number(data?.summary?.lucro_total || 0),
+        ganho_capital: Number(data?.summary?.ganho_capital || 0),
+        dividendos_recebidos: Number(data?.summary?.dividendos_recebidos || 0),
+        proventos_12m: Number(data?.summary?.proventos_12m || 0),
+        avg_proventos_12m: Number(data?.summary?.avg_proventos_12m || 0),
+        rentabilidade_12m_pct: Number(data?.summary?.rentabilidade_12m_pct || 0),
+        rentabilidade_total_pct: Number(data?.summary?.rentabilidade_total_pct || 0),
+      },
+      positions_meta: {
+        best: data?.positions_meta?.best ? normalizePosition(data.positions_meta.best) : null,
+        worst: data?.positions_meta?.worst ? normalizePosition(data.positions_meta.worst) : null,
+        in_profit: Number(data?.positions_meta?.in_profit || 0),
+        total: Number(data?.positions_meta?.total || allItems.length),
+        opportunities_count: Number(data?.positions_meta?.opportunities_count || 0),
+        opportunities: Array.isArray(data?.positions_meta?.opportunities)
+          ? data.positions_meta.opportunities.map(normalizePosition)
+          : [],
+      },
+      evolution: Array.isArray(data?.evolution) ? data.evolution : [],
+      allocation: Array.isArray(data?.allocation) ? data.allocation : [],
+      classes,
+      proventos_analytics: {
+        monthly_bars: Array.isArray(data?.proventos_analytics?.monthly_bars)
+          ? data.proventos_analytics.monthly_bars
+          : [],
+        annual_bars: Array.isArray(data?.proventos_analytics?.annual_bars)
+          ? data.proventos_analytics.annual_bars
+          : [],
+        distribution: Array.isArray(data?.proventos_analytics?.distribution)
+          ? data.proventos_analytics.distribution
+          : [],
+        list: Array.isArray(data?.proventos_analytics?.list)
+          ? data.proventos_analytics.list
+          : [],
+      },
+      rentabilidade_analytics: {
+        curve: Array.isArray(data?.rentabilidade_analytics?.curve)
+          ? data.rentabilidade_analytics.curve
+          : [],
+        matrix: Array.isArray(data?.rentabilidade_analytics?.matrix)
+          ? data.rentabilidade_analytics.matrix
+          : [],
+        cdi_total_pct: Number(data?.rentabilidade_analytics?.cdi_total_pct || 0),
+      },
+      analise: {
+        overall: Number(data?.analise?.overall || 0),
+        diversification: Number(data?.analise?.diversification || 0),
+        quality: Number(data?.analise?.quality || 0),
+        dividends: Number(data?.analise?.dividends || 0),
+        profitability: Number(data?.analise?.profitability || 0),
+        top_gainers: Array.isArray(data?.analise?.top_gainers)
+          ? data.analise.top_gainers.map(normalizePosition)
+          : [],
+        top_losers: Array.isArray(data?.analise?.top_losers)
+          ? data.analise.top_losers.map(normalizePosition)
+          : [],
+        all_items: allItems,
+      },
+      lancamentos: Array.isArray(data?.lancamentos) ? data.lancamentos : [],
+      metas: Array.isArray(data?.metas) ? data.metas : [],
+      isLive: true,
+    };
+  } catch {
+    const demoPos: PortfolioPosition[] = [
+      {
+        ticker: 'MXRF11',
+        shortName: 'Maxi Renda FII',
+        asset_class: 'FIIs',
+        quantity: 400,
+        avg_price: 9.45,
+        current_price: 9.72,
+        day_change_pct: 0.41,
+        total_value: 3888,
+        invested: 3780,
+        capital_gain: 108,
+        proventos: 420,
+        variation_pct: 2.86,
+        profitability_pct: 13.97,
+        portfolio_pct: 45,
+        note: 10,
+        ideal_pct: 25,
+        should_buy: false,
+      },
+      {
+        ticker: 'HGLG11',
+        shortName: 'CSHG Logística',
+        asset_class: 'FIIs',
+        quantity: 30,
+        avg_price: 152.0,
+        current_price: 158.4,
+        day_change_pct: 0.25,
+        total_value: 4752,
+        invested: 4560,
+        capital_gain: 192,
+        proventos: 396,
+        variation_pct: 4.21,
+        profitability_pct: 12.89,
+        portfolio_pct: 55,
+        note: 10,
+        ideal_pct: 25,
+        should_buy: false,
+      },
+    ];
+    return {
+      portfolio: { id: 1, name: 'Carteira Demo' },
+      summary: {
+        patrimonio_total: 8640,
+        valor_investido: 8340,
+        variacao_pct: 3.6,
+        lucro_total: 1116,
+        ganho_capital: 300,
+        dividendos_recebidos: 816,
+        proventos_12m: 816,
+        avg_proventos_12m: 68,
+        rentabilidade_12m_pct: 13.38,
+        rentabilidade_total_pct: 13.38,
+      },
+      positions_meta: {
+        best: demoPos[0],
+        worst: demoPos[1],
+        in_profit: 2,
+        total: 2,
+        opportunities_count: 0,
+        opportunities: [],
+      },
+      evolution: [
+        { ym: '2026-10', label: '10/26', applied: 4000, gain: 120, total: 4120 },
+        { ym: '2026-11', label: '11/26', applied: 6200, gain: 210, total: 6410 },
+        { ym: '2026-12', label: '12/26', applied: 8340, gain: 300, total: 8640 },
+      ],
+      allocation: [{ asset_class: 'FIIs', value: 8640, pct: 100 }],
+      classes: [
+        {
+          asset_class: 'FIIs',
+          count: 2,
+          total_value: 8640,
+          total_invested: 8340,
+          variation_pct: 3.6,
+          profitability_pct: 13.38,
+          portfolio_pct: 100,
+          target_pct: 40,
+          proventos: 816,
+          items: demoPos,
+        },
+      ],
+      proventos_analytics: {
+        monthly_bars: [
+          { ym: '2026-10', label: '10/2026', amount: 64 },
+          { ym: '2026-11', label: '11/2026', amount: 68 },
+          { ym: '2026-12', label: '12/2026', amount: 73 },
+        ],
+        annual_bars: [{ label: '2026', amount: 816 }],
+        distribution: [
+          { ticker: 'MXRF11', amount: 420, pct: 51.47 },
+          { ticker: 'HGLG11', amount: 396, pct: 48.53 },
+        ],
+        list: [],
+      },
+      rentabilidade_analytics: {
+        curve: [
+          { label: '10/26', portfolio_pct: 4.1, cdi_pct: 0.9 },
+          { label: '11/26', portfolio_pct: 8.6, cdi_pct: 1.8 },
+          { label: '12/26', portfolio_pct: 13.38, cdi_pct: 2.7 },
+        ],
+        matrix: [{ year: '2026', months: [], annual: 13.38, accumulated: 13.38 }],
+        cdi_total_pct: 2.7,
+      },
+      analise: {
+        overall: 78,
+        diversification: 65,
+        quality: 92,
+        dividends: 84,
+        profitability: 74,
+        top_gainers: demoPos,
+        top_losers: demoPos,
+        all_items: demoPos,
+      },
+      lancamentos: [],
+      metas: [],
+      isLive: false,
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export interface SyncQuotesResult {
+  ok: boolean;
+  updated: number;
+  source: string;
+  synced_at: string;
+}
+
+export async function syncPortfolioQuotes(portfolioId = 1): Promise<SyncQuotesResult> {
+  const baseUrl = getApiBaseUrl();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(`${baseUrl}/api/b3/sync-quotes`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ portfolio_id: portfolioId }),
+      signal: controller.signal,
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data?.error || 'Não foi possível sincronizar cotações da B3.');
+    }
+    return {
+      ok: true,
+      updated: Number(data.updated || 0),
+      source: String(data.source || 'B3'),
+      synced_at: String(data.synced_at || ''),
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export interface CreateLancamentoInput {
+  portfolio_id: number;
+  asset_class: string;
+  ticker: string;
+  op_type: 'compra' | 'venda' | 'provento';
+  op_date: string;
+  quantity: number;
+  unit_price: number;
+  fees?: number;
+}
+
+export async function createLancamento(payload: CreateLancamentoInput): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/lancamentos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao salvar lançamento.');
+  }
+}
+
+export async function deleteLancamento(id: number): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/lancamentos?id=${encodeURIComponent(String(id))}`, {
+    method: 'DELETE',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao excluir lançamento.');
+  }
+}
+
+export async function createPortfolio(name: string): Promise<PortfolioListItem> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/portfolios`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.trim() }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao criar carteira.');
+  }
+  return { id: Number(data.id), name: String(data.name || name) };
+}
+
+export interface CreateGoalInput {
+  portfolio_id: number;
+  goal_type: 'patrimonio' | 'proventos';
+  title: string;
+  target_value: number;
+  monthly_contribution?: number;
+}
+
+export async function createGoal(payload: CreateGoalInput): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/metas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao criar meta.');
+  }
+}
+
+export async function deleteGoal(id: number): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/metas?id=${encodeURIComponent(String(id))}`, {
+    method: 'DELETE',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao excluir meta.');
+  }
+}
+
+export async function fetchFavorites(): Promise<FavoriteItem[]> {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const res = await fetch(`${baseUrl}/api/favorites?_ts=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function addFavorite(ticker: string, assetClass = 'FIIs'): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/favorites`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticker: ticker.trim().toUpperCase(), asset_class: assetClass }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.error || 'Erro ao favoritar ativo.');
+  }
+}
+
+export async function removeFavorite(ticker: string): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(
+    `${baseUrl}/api/favorites?ticker=${encodeURIComponent(ticker.trim().toUpperCase())}`,
+    { method: 'DELETE' }
+  );
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.error || 'Erro ao remover favorito.');
+  }
+}
+
+export async function fetchPriceTargets(): Promise<PriceTargetItem[]> {
+  const baseUrl = getApiBaseUrl();
+  try {
+    const res = await fetch(`${baseUrl}/api/price-targets?_ts=${Date.now()}`, {
+      cache: 'no-store',
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function savePriceTarget(
+  ticker: string,
+  targetPrice: number,
+  notes = ''
+): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/price-targets`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      ticker: ticker.trim().toUpperCase(),
+      target_price: targetPrice,
+      notes,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao salvar preço-alvo.');
+  }
+}
+
+export async function deletePriceTarget(id: number): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(
+    `${baseUrl}/api/price-targets?id=${encodeURIComponent(String(id))}`,
+    { method: 'DELETE' }
+  );
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.error || 'Erro ao remover preço-alvo.');
+  }
+}
+
+export async function loginWithEmail(email: string, password: string): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ email: email.trim(), password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'E-mail ou senha incorretos.');
+  }
+}
+
+export async function registerWithEmail(
+  name: string,
+  email: string,
+  password: string
+): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(`${baseUrl}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ name: name.trim(), email: email.trim(), password }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao criar conta.');
+  }
+}
+
+export async function logoutAuth(): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  await fetch(`${baseUrl}/api/auth/logout`, {
+    method: 'POST',
+    credentials: 'include',
+  }).catch(() => {});
+}
+
+export async function fetchAuthMe(): Promise<AuthMeData> {
+  const baseUrl = getApiBaseUrl();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  try {
+    const res = await fetch(`${baseUrl}/api/auth/me?_ts=${Date.now()}`, {
+      signal: controller.signal,
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('offline');
+    const data = await res.json();
+    return {
+      authenticated: Boolean(data.authenticated),
+      user: data.user || null,
+      unread_notifications: Number(data.unread_notifications || 0),
+      isLive: true,
+    };
+  } catch {
+    return {
+      authenticated: false,
+      user: null,
+      unread_notifications: 0,
+      isLive: false,
+    };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export function formatBRL(value: number): string {
+  return `R$ ${Number(value || 0).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+export function formatDividend(value: number): string {
+  if (!value) return '--';
+  return `R$ ${Number(value).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  })}`;
+}
+
+export function formatPct(value: number, signed = false): string {
+  const num = Number(value || 0);
+  const sign = signed && num > 0 ? '+' : '';
+  return `${sign}${num.toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}%`;
+}
