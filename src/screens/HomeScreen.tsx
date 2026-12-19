@@ -370,9 +370,10 @@ export function HomeScreen() {
 
           {loading ? (
             <View style={styles.skeletonStrip}>
-              <SkeletonBox width={142} height={86} borderRadius={12} />
-              <SkeletonBox width={142} height={86} borderRadius={12} />
-              <SkeletonBox width={142} height={86} borderRadius={12} />
+              <SkeletonBox width={116} height={66} borderRadius={10} />
+              <SkeletonBox width={116} height={66} borderRadius={10} />
+              <SkeletonBox width={116} height={66} borderRadius={10} />
+              <SkeletonBox width={116} height={66} borderRadius={10} />
             </View>
           ) : (
             <ScrollView
@@ -776,12 +777,13 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     loadingText: { color: colors.textSecondary, fontFamily: fonts.regular, fontSize: 13 },
     tickerStripScroll: { marginBottom: 14 },
-    tickerStripContent: { gap: 10, paddingBottom: 10 },
+    tickerStripContent: { gap: 8, paddingBottom: 10 },
     tickerCard: {
       ...glassCardStyle(isDark),
-      width: 142,
-      borderRadius: 12,
-      padding: 12,
+      width: 116,
+      borderRadius: 10,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
     },
     cardHover: glassCardHoverStyle(isDark),
     cardPressed: glassCardPressedStyle(isDark),
@@ -790,19 +792,19 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: 6,
+      marginBottom: 3,
     },
-    tickerCardCode: { fontSize: 14, fontFamily: fonts.extraBold, color: colors.textPrimary },
-    tickerCardChg: { fontSize: 11, fontFamily: fonts.bold, fontVariant: ['tabular-nums'] },
+    tickerCardCode: { fontSize: 12, fontFamily: fonts.extraBold, color: colors.textPrimary },
+    tickerCardChg: { fontSize: 10, fontFamily: fonts.bold, fontVariant: ['tabular-nums'] },
     tickerCardPrice: {
-      fontSize: 16,
+      fontSize: 14,
       fontFamily: fonts.extraBold,
       color: colors.textPrimary,
       fontVariant: ['tabular-nums'],
-      marginBottom: 4,
+      marginBottom: 2,
     },
-    tickerCardDy: { fontSize: 11, color: colors.textSecondary, fontFamily: fonts.semiBold, fontVariant: ['tabular-nums'] },
-    skeletonStrip: { flexDirection: 'row', gap: 10, paddingBottom: 18 },
+    tickerCardDy: { fontSize: 10, color: colors.textSecondary, fontFamily: fonts.semiBold, fontVariant: ['tabular-nums'] },
+    skeletonStrip: { flexDirection: 'row', gap: 8, paddingBottom: 14 },
     segmentControl: {
       flexDirection: 'row',
       backgroundColor: colors.bgSurface,
