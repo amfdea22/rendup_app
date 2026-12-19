@@ -15,7 +15,6 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.86)).current;
-  const barAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.parallel([
@@ -31,12 +30,6 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
         tension: 65,
         useNativeDriver: false,
       }),
-      Animated.timing(barAnim, {
-        toValue: 1,
-        duration: 1450,
-        easing: Easing.inOut(Easing.ease),
-        useNativeDriver: false,
-      }),
     ]).start();
 
     const timer = setTimeout(() => {
@@ -44,12 +37,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
     }, 1550);
 
     return () => clearTimeout(timer);
-  }, [barAnim, fadeAnim, onFinish, scaleAnim]);
-
-  const barWidth = barAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
+  }, [fadeAnim, onFinish, scaleAnim]);
 
   return (
     <View style={styles.root}>
@@ -71,10 +59,6 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
         <Text style={styles.tagline}>
           Inteligência em Dividendos e Renda Passiva
         </Text>
-
-        <View style={styles.progressTrack}>
-          <Animated.View style={[styles.progressFill, { width: barWidth }]} />
-        </View>
       </Animated.View>
 
       <Text style={styles.footer}>B3 • FIIs • Carteira Inteligente</Text>
@@ -130,19 +114,6 @@ const createStyles = (colors: ThemeColors) =>
       color: colors.textMuted,
       textAlign: 'center',
       marginTop: 14,
-      marginBottom: 28,
-    },
-    progressTrack: {
-      width: 180,
-      height: 4,
-      borderRadius: 999,
-      backgroundColor: colors.bgElevated,
-      overflow: 'hidden',
-    },
-    progressFill: {
-      height: '100%',
-      borderRadius: 999,
-      backgroundColor: colors.royal,
     },
     footer: {
       position: 'absolute',
