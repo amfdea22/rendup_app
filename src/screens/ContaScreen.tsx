@@ -22,6 +22,7 @@ import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { usePrivacy } from '../theme/PrivacyContext';
 import { AuthMeData } from '../types/fii';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import {
   fetchAuthMe,
   getApiBaseUrl,
@@ -199,6 +200,22 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
                       Criar Conta
                     </Text>
                   </Pressable>
+                </View>
+
+                <View style={{ marginTop: 12 }}>
+                  <GoogleSignInButton
+                    onSuccess={() => {
+                      setFeedback({ text: 'Conectado com Google!', ok: true });
+                      loadAuth();
+                    }}
+                    onError={(msg) => setFeedback({ text: msg, ok: false })}
+                  />
+                </View>
+
+                <View style={styles.dividerRow}>
+                  <View style={styles.dividerLine} />
+                  <Text style={styles.dividerText}>ou com e-mail</Text>
+                  <View style={styles.dividerLine} />
                 </View>
 
                 {authMode === 'register' && (
@@ -503,6 +520,23 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       fontFamily: fonts.semiBold,
       fontSize: 12,
       color: colors.royalBright,
+    },
+    dividerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 12,
+      marginBottom: 2,
+    },
+    dividerLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.borderSubtle,
+    },
+    dividerText: {
+      fontFamily: fonts.semiBold,
+      fontSize: 11,
+      color: colors.textMuted,
     },
     themeHeader: {
       flexDirection: 'row',

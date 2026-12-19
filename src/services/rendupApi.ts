@@ -758,7 +758,97 @@ export async function registerWithEmail(
   }
 }
 
+export const DEFAULT_GOOGLE_CLIENT_ID =
+  '936316767103-76ndf6sqnq71p2h80clm8o3vts1eiii5.apps.googleusercontent.com';
+
+const LOCAL_GOOGLE_USER_KEY = 'rendup_app_google_user';
+
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const parts = token.split('.');
+  if (parts.length < 2) throw new Error('Token Google inválido.');
+  const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+  const decoded = atob(padded);
+  const bytes = Uint8Array.from(decoded, (c) => c.charCodeAt(0));
+  const jsonStr = new TextDecoder().decode(bytes);
+  return JSON.parse(jsonStr);
+}
+
+function readLocalGoogleUser(): AuthMeData['user'] {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(LOCAL_GOOGLE_USER_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export async function loginWithGoogleCredential(credential: string): Promise<void> {
+  if (!credential) {
+    throw new Error('Credencial Google ausente.');
+  }
+  const baseUrl = getApiBaseUrl();
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
+    try {
+      const res = await fetch(`${baseUrl}/api/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ credential }),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        if (Platform.OS === 'web' && typeof window !== 'undefined' && data?.user) {
+          try {
+            window.localStorage.setItem(LOCAL_GOOGLE_USER_KEY, JSON.stringify(data.user));
+          } catch {
+            // ignore
+          }
+        }
+        return;
+      }
+      throw new Error(data?.error || 'Erro ao autenticar com Google.');
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  } catch {
+    // Fallback para GitHub Pages / modo offline: decodifica o ID Token do Google localmente
+    const payload = decodeJwtPayload(credential);
+    const email = String(payload.email || '').trim().toLowerCase();
+    if (!email) {
+      throw new Error('Conta Google sem e-mail válido.');
+    }
+    const localUser = {
+      id: 1,
+      name: String(payload.name || email.split('@')[0]),
+      email,
+      auth_provider: 'google',
+      avatar_url: String(payload.picture || ''),
+      referral_code: 'RENDUP-GOOGLE',
+    };
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(LOCAL_GOOGLE_USER_KEY, JSON.stringify(localUser));
+      } catch {
+        // ignore
+      }
+    }
+  }
+}
+
 export async function logoutAuth(): Promise<void> {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(LOCAL_GOOGLE_USER_KEY);
+    } catch {
+      // ignore
+    }
+  }
   const baseUrl = getApiBaseUrl();
   await fetch(`${baseUrl}/api/auth/logout`, {
     method: 'POST',
@@ -778,16 +868,26 @@ export async function fetchAuthMe(): Promise<AuthMeData> {
     });
     if (!res.ok) throw new Error('offline');
     const data = await res.json();
+    if (data.authenticated && data.user) {
+      return {
+        authenticated: true,
+        user: data.user,
+        unread_notifications: Number(data.unread_notifications || 0),
+        isLive: true,
+      };
+    }
+    const localUser = readLocalGoogleUser();
     return {
-      authenticated: Boolean(data.authenticated),
-      user: data.user || null,
+      authenticated: Boolean(localUser),
+      user: localUser,
       unread_notifications: Number(data.unread_notifications || 0),
       isLive: true,
     };
   } catch {
+    const localUser = readLocalGoogleUser();
     return {
-      authenticated: false,
-      user: null,
+      authenticated: Boolean(localUser),
+      user: localUser,
       unread_notifications: 0,
       isLive: false,
     };

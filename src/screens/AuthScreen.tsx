@@ -22,6 +22,7 @@ import {
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { RendupLogo } from '../components/RendupLogo';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 import { loginWithEmail, registerWithEmail } from '../services/rendupApi';
 
 interface AuthScreenProps {
@@ -164,6 +165,17 @@ export function AuthScreen({
                     Criar Conta
                   </Text>
                 </Pressable>
+              </View>
+
+              <GoogleSignInButton
+                onSuccess={onAuthenticated}
+                onError={(msg) => setError(msg)}
+              />
+
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>ou continue com e-mail</Text>
+                <View style={styles.dividerLine} />
               </View>
 
               {mode === 'register' && (
@@ -414,6 +426,22 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
     },
     field: {
       marginBottom: 12,
+    },
+    dividerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginVertical: 14,
+    },
+    dividerLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: colors.borderSubtle,
+    },
+    dividerText: {
+      fontFamily: fonts.semiBold,
+      fontSize: 11,
+      color: colors.textMuted,
     },
     label: {
       fontFamily: fonts.semiBold,
