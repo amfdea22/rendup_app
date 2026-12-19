@@ -16,6 +16,7 @@ import { ThemeColors } from '../theme/colors';
 import {
   glassBlueBtnHoverStyle,
   glassCardStyle,
+  glassMenuHoverStyle,
   InteractiveState,
 } from '../theme/glass';
 import { fonts } from '../theme/typography';
@@ -167,9 +168,10 @@ export function SimuladorScreen() {
                 <Pressable
                   key={t}
                   onPress={() => loadTicker(t)}
-                  style={[
+                  style={(s: InteractiveState) => [
                     styles.chip,
                     fii?.ticker === t && styles.chipActive,
+                    fii?.ticker !== t && (s.hovered || s.pressed) && styles.menuHover,
                   ]}
                 >
                   <Text
@@ -382,6 +384,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       borderColor: colors.borderSubtle,
     },
     chipActive: { backgroundColor: colors.royalSoft, borderColor: colors.royal },
+    menuHover: glassMenuHoverStyle(isDark),
     chipText: { fontSize: 12, fontFamily: fonts.bold, color: colors.textSecondary },
     chipTextActive: { color: colors.royalBright },
     errorText: { color: colors.red, fontFamily: fonts.regular, fontSize: 12, marginTop: 8 },

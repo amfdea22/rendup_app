@@ -13,7 +13,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../theme/colors';
-import { glassCardStyle } from '../theme/glass';
+import {
+  glassCardStyle,
+  glassMenuHoverStyle,
+  InteractiveState,
+} from '../theme/glass';
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { usePrivacy } from '../theme/PrivacyContext';
@@ -276,9 +280,10 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
             <View style={styles.themeSegment}>
               <Pressable
                 onPress={() => setMode('light')}
-                style={[
+                style={(s: InteractiveState) => [
                   styles.themeOption,
                   mode === 'light' && styles.themeOptionActive,
+                  mode !== 'light' && (s.hovered || s.pressed) && styles.menuHover,
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: mode === 'light' }}
@@ -300,9 +305,10 @@ export function ContaScreen({ onOpenAuthScreen }: ContaScreenProps = {}) {
 
               <Pressable
                 onPress={() => setMode('dark')}
-                style={[
+                style={(s: InteractiveState) => [
                   styles.themeOption,
                   mode === 'dark' && styles.themeOptionActive,
+                  mode !== 'dark' && (s.hovered || s.pressed) && styles.menuHover,
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: mode === 'dark' }}
@@ -522,8 +528,11 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       gap: 6,
       paddingVertical: 9,
       borderRadius: 8,
+      borderWidth: 1,
+      borderColor: 'transparent',
     },
     themeOptionActive: { backgroundColor: colors.royal },
+    menuHover: glassMenuHoverStyle(isDark),
     themeOptionText: { fontSize: 13, fontFamily: fonts.bold, color: colors.textSecondary },
     themeOptionTextActive: { color: colors.white },
     privacyRow: {

@@ -19,6 +19,7 @@ import {
   glassBlueBtnHoverStyle,
   glassCardStyle,
   glassGreenBtnHoverStyle,
+  glassMenuHoverStyle,
   InteractiveState,
 } from '../theme/glass';
 import { fonts } from '../theme/typography';
@@ -1049,7 +1050,11 @@ export function CarteiraScreen() {
                     setLoading(true);
                     setActivePortfolioId(p.id);
                   }}
-                  style={[styles.portChip, active && styles.portChipActive]}
+                  style={(s: InteractiveState) => [
+                    styles.portChip,
+                    active && styles.portChipActive,
+                    !active && (s.hovered || s.pressed) && styles.menuHover,
+                  ]}
                 >
                   <Text
                     style={[
@@ -1083,7 +1088,11 @@ export function CarteiraScreen() {
                 <Pressable
                   key={tab.key}
                   onPress={() => setActiveSubTab(tab.key)}
-                  style={[styles.subTabBtn, active && styles.subTabBtnActive]}
+                  style={(s: InteractiveState) => [
+                    styles.subTabBtn,
+                    active && styles.subTabBtnActive,
+                    !active && (s.hovered || s.pressed) && styles.menuHover,
+                  ]}
                 >
                   <Text
                     style={[
@@ -1249,6 +1258,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       borderColor: colors.borderSubtle,
     },
     subTabBtnActive: { backgroundColor: colors.royal, borderColor: colors.royal },
+    menuHover: glassMenuHoverStyle(isDark),
     subTabText: { fontSize: 12, fontFamily: fonts.bold, color: colors.textSecondary },
     subTabTextActive: { color: colors.white },
     loadingBox: {

@@ -15,6 +15,7 @@ import {
   glassCardHoverStyle,
   glassCardPressedStyle,
   glassCardStyle,
+  glassMenuHoverStyle,
   InteractiveState,
 } from '../theme/glass';
 import { fonts } from '../theme/typography';
@@ -191,7 +192,11 @@ export function ExplorarScreen() {
                 <Pressable
                   key={seg}
                   onPress={() => setSelectedSegment(seg)}
-                  style={[styles.segChip, active && styles.segChipActive]}
+                  style={(s: InteractiveState) => [
+                    styles.segChip,
+                    active && styles.segChipActive,
+                    !active && (s.hovered || s.pressed) && styles.menuHover,
+                  ]}
                 >
                   {isFavChip && (
                     <Ionicons
@@ -396,6 +401,7 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       borderColor: colors.borderSubtle,
     },
     segChipActive: { backgroundColor: colors.royal, borderColor: colors.royal },
+    menuHover: glassMenuHoverStyle(isDark),
     segText: { fontSize: 12, fontFamily: fonts.bold, color: colors.textSecondary },
     segTextActive: { color: colors.white },
     list: { gap: 10 },

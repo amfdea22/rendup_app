@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../theme/colors';
+import { glassMenuHoverStyle, InteractiveState } from '../theme/glass';
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { AppTabKey } from '../types/fii';
@@ -28,8 +29,8 @@ const TABS: TabItemConfig[] = [
 ];
 
 export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const { colors, isDark } = useTheme();
+  const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.safeWrap}>
@@ -40,7 +41,11 @@ export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
             <Pressable
               key={tab.key}
               onPress={() => onSelectTab(tab.key)}
-              style={styles.tabBtn}
+              style={(s: InteractiveState) => [
+                styles.tabBtn,
+                (s.hovered || s.pressed) && styles.tabBtnHover,
+                s.pressed && styles.tabBtnPressed,
+              ]}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={tab.label}
@@ -66,7 +71,7 @@ export function BottomTabBar({ activeTab, onSelectTab }: BottomTabBarProps) {
   );
 }
 
-const createStyles = (colors: ThemeColors) =>
+const createStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     safeWrap: {
       backgroundColor: colors.bgSurface,
@@ -80,16 +85,24 @@ const createStyles = (colors: ThemeColors) =>
       width: '100%',
       maxWidth: 520,
       alignSelf: 'center',
-      paddingTop: 8,
-      paddingBottom: 8,
+      paddingTop: 6,
+      paddingBottom: 6,
       paddingHorizontal: 6,
+      gap: 4,
     },
     tabBtn: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 3,
-      paddingVertical: 2,
+      paddingVertical: 5,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    tabBtnHover: glassMenuHoverStyle(isDark),
+    tabBtnPressed: {
+      transform: [{ scale: 0.97 }],
     },
     iconPill: {
       width: 44,

@@ -118,3 +118,25 @@ export function glassGreenBtnHoverStyle(isDark: boolean): ViewStyle {
       : {}),
   };
 }
+
+export function glassMenuHoverStyle(isDark: boolean): ViewStyle {
+  return {
+    backgroundColor: isDark
+      ? 'rgba(37, 99, 235, 0.30)'
+      : 'rgba(191, 219, 254, 0.78)',
+    borderColor: isDark
+      ? 'rgba(147, 197, 253, 0.52)'
+      : 'rgba(37, 99, 235, 0.48)',
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: 'blur(16px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+          boxShadow: isDark
+            ? 'inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 16px rgba(37,99,235,0.26)'
+            : 'inset 0 1px 0 rgba(255,255,255,0.8), 0 4px 14px rgba(37,99,235,0.16)',
+          transition: 'all 0.16s ease',
+          cursor: 'pointer',
+        } as object)
+      : {}),
+  };
+}

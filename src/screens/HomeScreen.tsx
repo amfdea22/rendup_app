@@ -18,6 +18,7 @@ import {
   glassCardHoverStyle,
   glassCardPressedStyle,
   glassCardStyle,
+  glassMenuHoverStyle,
   glassRowHoverStyle,
   InteractiveState,
 } from '../theme/glass';
@@ -343,7 +344,10 @@ export function HomeScreen() {
                     setSearchQuery(t);
                     handleSearch(t);
                   }}
-                  style={styles.quickChip}
+                  style={(s: InteractiveState) => [
+                    styles.quickChip,
+                    (s.hovered || s.pressed) && styles.menuHover,
+                  ]}
                 >
                   <Text style={styles.quickChipText}>{t}</Text>
                 </Pressable>
@@ -431,7 +435,11 @@ export function HomeScreen() {
                 <Pressable
                   key={tab.key}
                   onPress={() => setRankingTab(tab.key)}
-                  style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                  style={(s: InteractiveState) => [
+                    styles.segmentBtn,
+                    active && styles.segmentBtnActive,
+                    !active && (s.hovered || s.pressed) && styles.menuHover,
+                  ]}
                 >
                   <Text
                     style={[
@@ -810,7 +818,10 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       paddingVertical: 8,
       borderRadius: 9,
       alignItems: 'center',
+      borderWidth: 1,
+      borderColor: 'transparent',
     },
+    menuHover: glassMenuHoverStyle(isDark),
     segmentBtnActive: { backgroundColor: colors.royal },
     segmentText: { fontSize: 12, fontFamily: fonts.bold, color: colors.textSecondary },
     segmentTextActive: { color: colors.white },

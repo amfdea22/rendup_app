@@ -16,6 +16,7 @@ import { ThemeColors } from '../theme/colors';
 import {
   glassBlueBtnHoverStyle,
   glassCardStyle,
+  glassMenuHoverStyle,
   InteractiveState,
 } from '../theme/glass';
 import { fonts } from '../theme/typography';
@@ -128,7 +129,11 @@ export function AuthScreen({
                     setMode('login');
                     setError(null);
                   }}
-                  style={[styles.segBtn, mode === 'login' && styles.segBtnActive]}
+                  style={(s: InteractiveState) => [
+                    styles.segBtn,
+                    mode === 'login' && styles.segBtnActive,
+                    mode !== 'login' && (s.hovered || s.pressed) && styles.menuHover,
+                  ]}
                 >
                   <Text
                     style={[
@@ -144,9 +149,10 @@ export function AuthScreen({
                     setMode('register');
                     setError(null);
                   }}
-                  style={[
+                  style={(s: InteractiveState) => [
                     styles.segBtn,
                     mode === 'register' && styles.segBtnActive,
+                    mode !== 'register' && (s.hovered || s.pressed) && styles.menuHover,
                   ]}
                 >
                   <Text
@@ -391,10 +397,13 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       paddingVertical: 10,
       borderRadius: 9,
       alignItems: 'center',
+      borderWidth: 1,
+      borderColor: 'transparent',
     },
     segBtnActive: {
       backgroundColor: colors.royal,
     },
+    menuHover: glassMenuHoverStyle(isDark),
     segText: {
       fontFamily: fonts.bold,
       fontSize: 13,
