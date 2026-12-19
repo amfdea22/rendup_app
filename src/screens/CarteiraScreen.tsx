@@ -35,6 +35,7 @@ import {
   createPortfolio,
   deleteGoal,
   deleteLancamento,
+  deletePortfolio,
   fetchPortfolio,
   fetchPortfoliosList,
   formatBRL,
@@ -89,6 +90,8 @@ export function CarteiraScreen() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [showGoalModal, setShowGoalModal] = useState(false);
   const [showNewPortModal, setShowNewPortModal] = useState(false);
+  const [showDeletePortModal, setShowDeletePortModal] = useState(false);
+  const [deletingPort, setDeletingPort] = useState(false);
   const [newPortName, setNewPortName] = useState('');
 
   const loadAll = useCallback(async (pid: number) => {
@@ -210,6 +213,30 @@ export function CarteiraScreen() {
       setSyncMsg(err instanceof Error ? err.message : 'Erro ao criar carteira.');
     }
   }, [loadAll, newPortName]);
+
+  const handleDeletePortfolio = useCallback(async () => {
+    if (portfolios.length <= 1) {
+      setShowDeletePortModal(false);
+      setSyncMsg('Você precisa manter pelo menos uma carteira.');
+      return;
+    }
+    setDeletingPort(true);
+    try {
+      const currentName = data?.portfolio.name || 'Carteira';
+      await deletePortfolio(activePortfolioId);
+      const nextPort = portfolios.find((p) => p.id !== activePortfolioId);
+      const nextId = nextPort ? nextPort.id : 1;
+      setShowDeletePortModal(false);
+      setActivePortfolioId(nextId);
+      setSyncMsg(`Carteira "${currentName}" excluída com sucesso.`);
+      await loadAll(nextId);
+    } catch (err) {
+      setShowDeletePortModal(false);
+      setSyncMsg(err instanceof Error ? err.message : 'Erro ao excluir carteira.');
+    } finally {
+      setDeletingPort(false);
+    }
+  }, [activePortfolioId, data?.portfolio.name, loadAll, portfolios]);
 
   const s = data?.summary;
 
@@ -1074,6 +1101,16 @@ export function CarteiraScreen() {
               <Ionicons name="add" size={14} color={colors.royalBright} />
               <Text style={styles.portChipNewText}>Nova carteira</Text>
             </Pressable>
+            {portfolios.length > 1 && (
+              <Pressable
+                onPress={() => setShowDeletePortModal(true)}
+                style={styles.portChipDel}
+                accessibilityLabel="Excluir carteira atual"
+              >
+                <Ionicons name="trash-outline" size={13} color={colors.red} />
+                <Text style={styles.portChipDelText}>Excluir</Text>
+              </Pressable>
+            )}
           </ScrollView>
 
           {/* 8 Sub-abas da Carteira */}
@@ -1181,6 +1218,50 @@ export function CarteiraScreen() {
               </Pressable>
               <Pressable onPress={handleCreatePortfolio} style={styles.miniSave}>
                 <Text style={styles.miniSaveText}>Criar</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showDeletePortModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeletePortModal(false)}
+      >
+        <View style={styles.miniBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowDeletePortModal(false)}
+          />
+          <View style={styles.miniModal}>
+            <Text style={styles.miniTitle}>Excluir Carteira</Text>
+            <Text style={styles.miniDesc}>
+              Tem certeza que deseja excluir a carteira{' '}
+              <Text style={{ fontFamily: fonts.bold, color: colors.textPrimary }}>
+                "{data?.portfolio.name}"
+              </Text>
+              ? Todos os lançamentos e metas desta carteira serão removidos.
+            </Text>
+            <View style={styles.miniRow}>
+              <Pressable
+                onPress={() => setShowDeletePortModal(false)}
+                style={styles.miniCancel}
+                disabled={deletingPort}
+              >
+                <Text style={styles.miniCancelText}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleDeletePortfolio}
+                style={styles.miniDelete}
+                disabled={deletingPort}
+              >
+                {deletingPort ? (
+                  <ActivityIndicator size="small" color={colors.white} />
+                ) : (
+                  <Text style={styles.miniDeleteText}>Excluir</Text>
+                )}
               </Pressable>
             </View>
           </View>
@@ -1536,6 +1617,42 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       fontFamily: fonts.bold,
       fontSize: 12,
       color: colors.royalBright,
+    },
+    portChipDel: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 11,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: 'rgba(239, 68, 68, 0.45)',
+      backgroundColor: colors.redSoft,
+    },
+    portChipDelText: {
+      fontFamily: fonts.bold,
+      fontSize: 12,
+      color: colors.red,
+    },
+    miniDesc: {
+      fontFamily: fonts.regular,
+      fontSize: 13,
+      color: colors.textSecondary,
+      lineHeight: 19,
+      marginBottom: 16,
+    },
+    miniDelete: {
+      flex: 1,
+      height: 40,
+      borderRadius: 10,
+      backgroundColor: colors.red,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    miniDeleteText: {
+      fontFamily: fonts.extraBold,
+      fontSize: 13,
+      color: colors.white,
     },
     metasTopRow: {
       flexDirection: 'row',

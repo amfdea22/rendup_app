@@ -608,6 +608,18 @@ export async function createPortfolio(name: string): Promise<PortfolioListItem> 
   return { id: Number(data.id), name: String(data.name || name) };
 }
 
+export async function deletePortfolio(id: number): Promise<void> {
+  const baseUrl = getApiBaseUrl();
+  const res = await fetch(
+    `${baseUrl}/api/portfolios?id=${encodeURIComponent(String(id))}`,
+    { method: 'DELETE' }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error || 'Erro ao excluir carteira.');
+  }
+}
+
 export interface CreateGoalInput {
   portfolio_id: number;
   goal_type: 'patrimonio' | 'proventos';
