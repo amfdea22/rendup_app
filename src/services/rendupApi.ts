@@ -8,6 +8,29 @@ import {
   PortfolioPosition,
   PriceTargetItem,
 } from '../types/fii';
+import {
+  localAddFavorite,
+  localComputePortfolio,
+  localCreateGoal,
+  localCreateLancamento,
+  localCreatePortfolio,
+  localDeleteGoal,
+  localDeleteLancamento,
+  localDeletePortfolio,
+  localDeletePriceTarget,
+  localListFavorites,
+  localListPortfolios,
+  localListPriceTargets,
+  localRemoveFavorite,
+  localSavePriceTarget,
+} from './localStore';
+
+function isStaticRemoteWeb(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  const envUrl = process.env.EXPO_PUBLIC_RENDUP_API_URL;
+  if (envUrl && envUrl.trim().length > 0) return false;
+  return window.location.protocol === 'https:';
+}
 
 export const FEATURED_TICKERS = [
   'MXRF11',
@@ -257,9 +280,12 @@ export async function fetchFeaturedFiis(
 }
 
 export async function fetchPortfoliosList(): Promise<PortfolioListItem[]> {
+  if (isStaticRemoteWeb()) {
+    return localListPortfolios();
+  }
   const baseUrl = getApiBaseUrl();
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
   try {
     const res = await fetch(`${baseUrl}/api/portfolios?_ts=${Date.now()}`, {
       signal: controller.signal,
@@ -269,9 +295,9 @@ export async function fetchPortfoliosList(): Promise<PortfolioListItem[]> {
     const data = await res.json();
     return Array.isArray(data) && data.length > 0
       ? data
-      : [{ id: 1, name: 'Aposentadoria' }];
+      : localListPortfolios();
   } catch {
-    return [{ id: 1, name: 'Carteira Demo' }];
+    return localListPortfolios();
   } finally {
     clearTimeout(timeoutId);
   }
@@ -300,9 +326,12 @@ function normalizePosition(it: Record<string, unknown>): PortfolioPosition {
 }
 
 export async function fetchPortfolio(portfolioId = 1): Promise<PortfolioData> {
+  if (isStaticRemoteWeb()) {
+    return localComputePortfolio(portfolioId);
+  }
   const baseUrl = getApiBaseUrl();
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
 
   try {
     const res = await fetch(`${baseUrl}/api/portfolio?id=${portfolioId}&_ts=${Date.now()}`, {
@@ -403,124 +432,7 @@ export async function fetchPortfolio(portfolioId = 1): Promise<PortfolioData> {
       isLive: true,
     };
   } catch {
-    const demoPos: PortfolioPosition[] = [
-      {
-        ticker: 'MXRF11',
-        shortName: 'Maxi Renda FII',
-        asset_class: 'FIIs',
-        quantity: 400,
-        avg_price: 9.45,
-        current_price: 9.72,
-        day_change_pct: 0.41,
-        total_value: 3888,
-        invested: 3780,
-        capital_gain: 108,
-        proventos: 420,
-        variation_pct: 2.86,
-        profitability_pct: 13.97,
-        portfolio_pct: 45,
-        note: 10,
-        ideal_pct: 25,
-        should_buy: false,
-      },
-      {
-        ticker: 'HGLG11',
-        shortName: 'CSHG Logística',
-        asset_class: 'FIIs',
-        quantity: 30,
-        avg_price: 152.0,
-        current_price: 158.4,
-        day_change_pct: 0.25,
-        total_value: 4752,
-        invested: 4560,
-        capital_gain: 192,
-        proventos: 396,
-        variation_pct: 4.21,
-        profitability_pct: 12.89,
-        portfolio_pct: 55,
-        note: 10,
-        ideal_pct: 25,
-        should_buy: false,
-      },
-    ];
-    return {
-      portfolio: { id: 1, name: 'Carteira Demo' },
-      summary: {
-        patrimonio_total: 8640,
-        valor_investido: 8340,
-        variacao_pct: 3.6,
-        lucro_total: 1116,
-        ganho_capital: 300,
-        dividendos_recebidos: 816,
-        proventos_12m: 816,
-        avg_proventos_12m: 68,
-        rentabilidade_12m_pct: 13.38,
-        rentabilidade_total_pct: 13.38,
-      },
-      positions_meta: {
-        best: demoPos[0],
-        worst: demoPos[1],
-        in_profit: 2,
-        total: 2,
-        opportunities_count: 0,
-        opportunities: [],
-      },
-      evolution: [
-        { ym: '2026-10', label: '10/26', applied: 4000, gain: 120, total: 4120 },
-        { ym: '2026-11', label: '11/26', applied: 6200, gain: 210, total: 6410 },
-        { ym: '2026-12', label: '12/26', applied: 8340, gain: 300, total: 8640 },
-      ],
-      allocation: [{ asset_class: 'FIIs', value: 8640, pct: 100 }],
-      classes: [
-        {
-          asset_class: 'FIIs',
-          count: 2,
-          total_value: 8640,
-          total_invested: 8340,
-          variation_pct: 3.6,
-          profitability_pct: 13.38,
-          portfolio_pct: 100,
-          target_pct: 40,
-          proventos: 816,
-          items: demoPos,
-        },
-      ],
-      proventos_analytics: {
-        monthly_bars: [
-          { ym: '2026-10', label: '10/2026', amount: 64 },
-          { ym: '2026-11', label: '11/2026', amount: 68 },
-          { ym: '2026-12', label: '12/2026', amount: 73 },
-        ],
-        annual_bars: [{ label: '2026', amount: 816 }],
-        distribution: [
-          { ticker: 'MXRF11', amount: 420, pct: 51.47 },
-          { ticker: 'HGLG11', amount: 396, pct: 48.53 },
-        ],
-        list: [],
-      },
-      rentabilidade_analytics: {
-        curve: [
-          { label: '10/26', portfolio_pct: 4.1, cdi_pct: 0.9 },
-          { label: '11/26', portfolio_pct: 8.6, cdi_pct: 1.8 },
-          { label: '12/26', portfolio_pct: 13.38, cdi_pct: 2.7 },
-        ],
-        matrix: [{ year: '2026', months: [], annual: 13.38, accumulated: 13.38 }],
-        cdi_total_pct: 2.7,
-      },
-      analise: {
-        overall: 78,
-        diversification: 65,
-        quality: 92,
-        dividends: 84,
-        profitability: 74,
-        top_gainers: demoPos,
-        top_losers: demoPos,
-        all_items: demoPos,
-      },
-      lancamentos: [],
-      metas: [],
-      isLive: false,
-    };
+    return localComputePortfolio(portfolioId);
   } finally {
     clearTimeout(timeoutId);
   }
@@ -571,52 +483,98 @@ export interface CreateLancamentoInput {
 }
 
 export async function createLancamento(payload: CreateLancamentoInput): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localCreateLancamento({ ...payload, fees: payload.fees || 0 });
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/lancamentos`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao salvar lançamento.');
+  try {
+    const res = await fetch(`${baseUrl}/api/lancamentos`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao salvar lançamento.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localCreateLancamento({ ...payload, fees: payload.fees || 0 });
+      return;
+    }
+    throw err;
   }
 }
 
 export async function deleteLancamento(id: number): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localDeleteLancamento(id);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/lancamentos?id=${encodeURIComponent(String(id))}`, {
-    method: 'DELETE',
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao excluir lançamento.');
+  try {
+    const res = await fetch(`${baseUrl}/api/lancamentos?id=${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao excluir lançamento.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localDeleteLancamento(id);
+      return;
+    }
+    throw err;
   }
 }
 
 export async function createPortfolio(name: string): Promise<PortfolioListItem> {
-  const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/portfolios`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: name.trim() }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao criar carteira.');
+  if (isStaticRemoteWeb()) {
+    return localCreatePortfolio(name);
   }
-  return { id: Number(data.id), name: String(data.name || name) };
+  const baseUrl = getApiBaseUrl();
+  try {
+    const res = await fetch(`${baseUrl}/api/portfolios`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao criar carteira.');
+    }
+    return { id: Number(data.id), name: String(data.name || name) };
+  } catch (err) {
+    if (err instanceof TypeError) {
+      return localCreatePortfolio(name);
+    }
+    throw err;
+  }
 }
 
 export async function deletePortfolio(id: number): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localDeletePortfolio(id);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(
-    `${baseUrl}/api/portfolios?id=${encodeURIComponent(String(id))}`,
-    { method: 'DELETE' }
-  );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao excluir carteira.');
+  try {
+    const res = await fetch(
+      `${baseUrl}/api/portfolios?id=${encodeURIComponent(String(id))}`,
+      { method: 'DELETE' }
+    );
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao excluir carteira.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localDeletePortfolio(id);
+      return;
+    }
+    throw err;
   }
 }
 
@@ -629,79 +587,145 @@ export interface CreateGoalInput {
 }
 
 export async function createGoal(payload: CreateGoalInput): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localCreateGoal({
+      portfolio_id: payload.portfolio_id,
+      goal_type: payload.goal_type,
+      title: payload.title,
+      target_value: payload.target_value,
+      monthly_contribution: payload.monthly_contribution || 0,
+    });
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/metas`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao criar meta.');
+  try {
+    const res = await fetch(`${baseUrl}/api/metas`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao criar meta.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localCreateGoal({
+        portfolio_id: payload.portfolio_id,
+        goal_type: payload.goal_type,
+        title: payload.title,
+        target_value: payload.target_value,
+        monthly_contribution: payload.monthly_contribution || 0,
+      });
+      return;
+    }
+    throw err;
   }
 }
 
 export async function deleteGoal(id: number): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localDeleteGoal(id);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/metas?id=${encodeURIComponent(String(id))}`, {
-    method: 'DELETE',
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao excluir meta.');
+  try {
+    const res = await fetch(`${baseUrl}/api/metas?id=${encodeURIComponent(String(id))}`, {
+      method: 'DELETE',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao excluir meta.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localDeleteGoal(id);
+      return;
+    }
+    throw err;
   }
 }
 
 export async function fetchFavorites(): Promise<FavoriteItem[]> {
+  if (isStaticRemoteWeb()) {
+    return localListFavorites();
+  }
   const baseUrl = getApiBaseUrl();
   try {
     const res = await fetch(`${baseUrl}/api/favorites?_ts=${Date.now()}`, {
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    if (!res.ok) return localListFavorites();
     const data = await res.json();
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data) ? data : localListFavorites();
   } catch {
-    return [];
+    return localListFavorites();
   }
 }
 
 export async function addFavorite(ticker: string, assetClass = 'FIIs'): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localAddFavorite(ticker, assetClass);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/favorites`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ticker: ticker.trim().toUpperCase(), asset_class: assetClass }),
-  });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error || 'Erro ao favoritar ativo.');
+  try {
+    const res = await fetch(`${baseUrl}/api/favorites`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ticker: ticker.trim().toUpperCase(), asset_class: assetClass }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.error || 'Erro ao favoritar ativo.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localAddFavorite(ticker, assetClass);
+      return;
+    }
+    throw err;
   }
 }
 
 export async function removeFavorite(ticker: string): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localRemoveFavorite(ticker);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(
-    `${baseUrl}/api/favorites?ticker=${encodeURIComponent(ticker.trim().toUpperCase())}`,
-    { method: 'DELETE' }
-  );
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error || 'Erro ao remover favorito.');
+  try {
+    const res = await fetch(
+      `${baseUrl}/api/favorites?ticker=${encodeURIComponent(ticker.trim().toUpperCase())}`,
+      { method: 'DELETE' }
+    );
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.error || 'Erro ao remover favorito.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localRemoveFavorite(ticker);
+      return;
+    }
+    throw err;
   }
 }
 
 export async function fetchPriceTargets(): Promise<PriceTargetItem[]> {
+  if (isStaticRemoteWeb()) {
+    return localListPriceTargets();
+  }
   const baseUrl = getApiBaseUrl();
   try {
     const res = await fetch(`${baseUrl}/api/price-targets?_ts=${Date.now()}`, {
       cache: 'no-store',
     });
-    if (!res.ok) return [];
+    if (!res.ok) return localListPriceTargets();
     const data = await res.json();
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data) ? data : localListPriceTargets();
   } catch {
-    return [];
+    return localListPriceTargets();
   }
 }
 
@@ -710,31 +734,55 @@ export async function savePriceTarget(
   targetPrice: number,
   notes = ''
 ): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localSavePriceTarget(ticker, targetPrice, notes);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(`${baseUrl}/api/price-targets`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ticker: ticker.trim().toUpperCase(),
-      target_price: targetPrice,
-      notes,
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || 'Erro ao salvar preço-alvo.');
+  try {
+    const res = await fetch(`${baseUrl}/api/price-targets`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ticker: ticker.trim().toUpperCase(),
+        target_price: targetPrice,
+        notes,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao salvar preço-alvo.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localSavePriceTarget(ticker, targetPrice, notes);
+      return;
+    }
+    throw err;
   }
 }
 
 export async function deletePriceTarget(id: number): Promise<void> {
+  if (isStaticRemoteWeb()) {
+    localDeletePriceTarget(id);
+    return;
+  }
   const baseUrl = getApiBaseUrl();
-  const res = await fetch(
-    `${baseUrl}/api/price-targets?id=${encodeURIComponent(String(id))}`,
-    { method: 'DELETE' }
-  );
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error || 'Erro ao remover preço-alvo.');
+  try {
+    const res = await fetch(
+      `${baseUrl}/api/price-targets?id=${encodeURIComponent(String(id))}`,
+      { method: 'DELETE' }
+    );
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data?.error || 'Erro ao remover preço-alvo.');
+    }
+  } catch (err) {
+    if (err instanceof TypeError) {
+      localDeletePriceTarget(id);
+      return;
+    }
+    throw err;
   }
 }
 

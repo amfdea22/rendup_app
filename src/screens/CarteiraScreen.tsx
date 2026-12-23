@@ -1217,6 +1217,7 @@ export function CarteiraScreen() {
             <TextInput
               value={newPortName}
               onChangeText={setNewPortName}
+              onSubmitEditing={handleCreatePortfolio}
               placeholder="Ex: Renda Mensal, Reserva..."
               placeholderTextColor={colors.textMuted}
               style={styles.miniInput}

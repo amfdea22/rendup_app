@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Image,
   Platform,
   Pressable,
@@ -68,6 +70,7 @@ export function HomeScreen({ user, onOpenConta }: HomeScreenProps = {}) {
 
   const [rankingTab, setRankingTab] = useState<RankingCategory>('dy12m');
   const [selectedFii, setSelectedFii] = useState<FiiQuote | null>(null);
+  const marqueeAnim = useRef(new Animated.Value(0)).current;
 
   const loadMarket = useCallback(async (force = false) => {
     try {
@@ -85,38 +88,54 @@ export function HomeScreen({ user, onOpenConta }: HomeScreenProps = {}) {
   }, [loadMarket]);
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
-    const styleId = 'rendup-b3-scrollbar-style';
-    let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = styleId;
-      document.head.appendChild(styleEl);
+    if (Platform.OS === 'web') {
+      if (typeof document === 'undefined') return;
+      const styleId = 'rendup-b3-carousel-style';
+      let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = styleId;
+        document.head.appendChild(styleEl);
+      }
+      styleEl.textContent = `
+        @keyframes rendupB3Marquee {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        #rendup-b3-carousel-wrap {
+          overflow: hidden;
+          width: 100%;
+          -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+        }
+        #rendup-b3-marquee {
+          display: flex;
+          flex-direction: row;
+          width: max-content;
+          animation: rendupB3Marquee 26s linear infinite;
+          will-change: transform;
+        }
+        #rendup-b3-carousel-wrap:hover #rendup-b3-marquee {
+          animation-play-state: paused;
+        }
+      `;
+      return;
     }
-    const thumb = isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(100, 116, 139, 0.30)';
-    const thumbHover = isDark ? 'rgba(147, 197, 253, 0.48)' : 'rgba(37, 99, 235, 0.48)';
-    const track = isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.05)';
-    styleEl.textContent = `
-      #rendup-b3-strip {
-        scrollbar-width: thin;
-        scrollbar-color: ${thumb} ${track};
-      }
-      #rendup-b3-strip::-webkit-scrollbar {
-        height: 5px;
-      }
-      #rendup-b3-strip::-webkit-scrollbar-track {
-        background: ${track};
-        border-radius: 999px;
-      }
-      #rendup-b3-strip::-webkit-scrollbar-thumb {
-        background: ${thumb};
-        border-radius: 999px;
-      }
-      #rendup-b3-strip::-webkit-scrollbar-thumb:hover {
-        background: ${thumbHover};
-      }
-    `;
-  }, [isDark]);
+
+    if (!quotes.length) return;
+    const singleWidth = quotes.length * 124;
+    marqueeAnim.setValue(0);
+    const loop = Animated.loop(
+      Animated.timing(marqueeAnim, {
+        toValue: -singleWidth,
+        duration: 24000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [marqueeAnim, quotes.length]);
 
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
@@ -421,53 +440,45 @@ export function HomeScreen({ user, onOpenConta }: HomeScreenProps = {}) {
 
           {loading ? (
             <View style={styles.skeletonStrip}>
-              <SkeletonBox width={116} height={66} borderRadius={10} />
-              <SkeletonBox width={116} height={66} borderRadius={10} />
-              <SkeletonBox width={116} height={66} borderRadius={10} />
-              <SkeletonBox width={116} height={66} borderRadius={10} />
+              <SkeletonBox width="100%" height={42} borderRadius={12} />
             </View>
           ) : (
-            <ScrollView
-              nativeID="rendup-b3-strip"
-              horizontal
-              showsHorizontalScrollIndicator={true}
-              indicatorStyle={isDark ? 'white' : 'black'}
-              style={styles.tickerStripScroll}
-              contentContainerStyle={styles.tickerStripContent}
-            >
-              {quotes.map((q) => {
-                const pos = q.changePct >= 0;
-                return (
-                  <Pressable
-                    key={q.ticker}
-                    onPress={() => setSelectedFii(q)}
-                    style={(s: InteractiveState) => [
-                      styles.tickerCard,
-                      s.hovered && styles.cardHover,
-                      s.pressed && styles.cardPressed,
-                    ]}
-                  >
-                    <View style={styles.tickerCardTop}>
-                      <Text style={styles.tickerCardCode}>{q.ticker}</Text>
+            <View nativeID="rendup-b3-carousel-wrap" style={styles.carouselWrap}>
+              <Animated.View
+                nativeID="rendup-b3-marquee"
+                style={[
+                  styles.carouselTrack,
+                  Platform.OS !== 'web' && {
+                    transform: [{ translateX: marqueeAnim }],
+                  },
+                ]}
+              >
+                {[...quotes, ...quotes].map((q, idx) => {
+                  const pos = q.changePct >= 0;
+                  return (
+                    <Pressable
+                      key={`${q.ticker}-${idx}`}
+                      onPress={() => setSelectedFii(q)}
+                      style={(s: InteractiveState) => [
+                        styles.stripItem,
+                        (s.hovered || s.pressed) && styles.stripItemHover,
+                      ]}
+                    >
+                      <Text style={styles.stripCode}>{q.ticker}</Text>
+                      <Text style={styles.stripPrice}>{formatBRL(q.price)}</Text>
                       <Text
                         style={[
-                          styles.tickerCardChg,
+                          styles.stripChg,
                           { color: pos ? colors.emerald : colors.red },
                         ]}
                       >
                         {formatPct(q.changePct, true)}
                       </Text>
-                    </View>
-                    <Text style={styles.tickerCardPrice}>
-                      {formatBRL(q.price)}
-                    </Text>
-                    <Text style={styles.tickerCardDy}>
-                      DY 12M: {q.dy12m ? formatPct(q.dy12m) : '--'}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+                    </Pressable>
+                  );
+                })}
+              </Animated.View>
+            </View>
           )}
 
           {/* Grid Responsivo: Rankings + Agenda lado a lado no Desktop */}
@@ -834,8 +845,46 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       marginBottom: 20,
     },
     loadingText: { color: colors.textSecondary, fontFamily: fonts.regular, fontSize: 13 },
-    tickerStripScroll: { marginBottom: 14 },
-    tickerStripContent: { gap: 8, paddingBottom: 10 },
+    carouselWrap: {
+      ...glassCardStyle(isDark),
+      overflow: 'hidden',
+      width: '100%',
+      borderRadius: 12,
+      paddingVertical: 10,
+      marginBottom: 18,
+    },
+    carouselTrack: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 22,
+    },
+    stripItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    stripItemHover: glassMenuHoverStyle(isDark),
+    stripCode: {
+      fontSize: 13,
+      fontFamily: fonts.extraBold,
+      color: colors.textPrimary,
+    },
+    stripPrice: {
+      fontSize: 13,
+      fontFamily: fonts.bold,
+      color: colors.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    stripChg: {
+      fontSize: 12,
+      fontFamily: fonts.bold,
+      fontVariant: ['tabular-nums'],
+    },
     tickerCard: {
       ...glassCardStyle(isDark),
       width: 116,

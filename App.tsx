@@ -16,7 +16,6 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { PrivacyProvider } from './src/theme/PrivacyContext';
-import { useResponsive } from './src/theme/responsive';
 import { AppTabKey, AuthMeData } from './src/types/fii';
 import { fetchAuthMe } from './src/services/rendupApi';
 import { SplashScreen } from './src/components/SplashScreen';
@@ -27,7 +26,6 @@ import { SimuladorScreen } from './src/screens/SimuladorScreen';
 import { CarteiraScreen } from './src/screens/CarteiraScreen';
 import { ContaScreen } from './src/screens/ContaScreen';
 import { BottomTabBar } from './src/components/BottomTabBar';
-import { SideNavBar } from './src/components/SideNavBar';
 
 const RENDUP_FAVICON_DATA_URI =
   'data:image/svg+xml,' +
@@ -39,7 +37,6 @@ type AppStage = 'splash' | 'auth' | 'app';
 
 function AppShell() {
   const { colors, isDark } = useTheme();
-  const { isDesktop } = useResponsive();
   const [stage, setStage] = useState<AppStage>('splash');
   const [activeTab, setActiveTab] = useState<AppTabKey>('inicio');
   const [authUser, setAuthUser] = useState<AuthMeData['user']>(null);
@@ -160,34 +157,16 @@ function AppShell() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <View
-        style={[
-          styles.root,
-          isDesktop && styles.rootDesktop,
-          { backgroundColor: colors.bgBase },
-        ]}
-      >
-        {isDesktop && (
-          <SideNavBar
-            activeTab={activeTab}
-            onSelectTab={(t) => {
-              setActiveTab(t);
-              refreshSession();
-            }}
-            user={authUser}
-          />
-        )}
+      <View style={[styles.root, { backgroundColor: colors.bgBase }]}>
         <View style={styles.content}>{renderScreen()}</View>
-        {!isDesktop && (
-          <BottomTabBar
-            activeTab={activeTab}
-            onSelectTab={(t) => {
-              setActiveTab(t);
-              refreshSession();
-            }}
-            user={authUser}
-          />
-        )}
+        <BottomTabBar
+          activeTab={activeTab}
+          onSelectTab={(t) => {
+            setActiveTab(t);
+            refreshSession();
+          }}
+          user={authUser}
+        />
       </View>
     </>
   );

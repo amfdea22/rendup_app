@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ThemeColors } from '../theme/colors';
-import { glassMenuHoverStyle, InteractiveState } from '../theme/glass';
+import { glassCardStyle, InteractiveState } from '../theme/glass';
 import { fonts } from '../theme/typography';
 import { useTheme } from '../theme/ThemeContext';
 import { AppTabKey, AuthMeData } from '../types/fii';
@@ -29,7 +29,11 @@ const ITEMS: NavItem[] = [
   { key: 'conta', label: 'Minha Conta', icon: 'person-outline', activeIcon: 'person' },
 ];
 
-export function SideNavBar({ activeTab, onSelectTab, user }: SideNavBarProps) {
+export function SideNavBar({
+  activeTab,
+  onSelectTab,
+  user,
+}: SideNavBarProps) {
   const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors, isDark), [colors, isDark]);
 
@@ -37,7 +41,10 @@ export function SideNavBar({ activeTab, onSelectTab, user }: SideNavBarProps) {
     <View style={styles.sidebar}>
       <Pressable
         onPress={() => onSelectTab('inicio')}
-        style={styles.brandBlock}
+        style={(s: InteractiveState) => [
+          styles.brandBlock,
+          s.hovered && styles.brandHover,
+        ]}
         accessibilityLabel="Ir para o início"
       >
         <RendupLogo size={38} />
@@ -59,17 +66,27 @@ export function SideNavBar({ activeTab, onSelectTab, user }: SideNavBarProps) {
               style={(s: InteractiveState) => [
                 styles.navItem,
                 isActive && styles.navItemActive,
-                !isActive && (s.hovered || s.pressed) && styles.navItemHover,
+                !isActive && s.hovered && styles.navItemHover,
+                s.pressed && styles.navItemPressed,
               ]}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={item.label}
             >
-              <Ionicons
-                name={isActive ? item.activeIcon : item.icon}
-                size={19}
-                color={isActive ? colors.royalBright : colors.textSecondary}
-              />
+              {isActive && <View style={styles.activeLeftBar} />}
+              <View style={[styles.navIconBox, isActive && styles.navIconBoxActive]}>
+                <Ionicons
+                  name={isActive ? item.activeIcon : item.icon}
+                  size={18}
+                  color={
+                    isActive
+                      ? isDark
+                        ? '#93c5fd'
+                        : colors.royal
+                      : colors.textSecondary
+                  }
+                />
+              </View>
               <Text
                 style={[styles.navLabel, isActive && styles.navLabelActive]}
               >
@@ -85,7 +102,8 @@ export function SideNavBar({ activeTab, onSelectTab, user }: SideNavBarProps) {
         style={(s: InteractiveState) => [
           styles.accountCard,
           activeTab === 'conta' && styles.navItemActive,
-          (s.hovered || s.pressed) && styles.navItemHover,
+          s.hovered && styles.navItemHover,
+          s.pressed && styles.navItemPressed,
         ]}
         accessibilityLabel="Acessar Minha Conta"
       >
@@ -104,6 +122,11 @@ export function SideNavBar({ activeTab, onSelectTab, user }: SideNavBarProps) {
             {user ? user.email : 'Login ou Cadastro'}
           </Text>
         </View>
+        <Ionicons
+          name="chevron-forward"
+          size={14}
+          color={colors.textMuted}
+        />
       </Pressable>
     </View>
   );
@@ -112,7 +135,7 @@ export function SideNavBar({ activeTab, onSelectTab, user }: SideNavBarProps) {
 const createStyles = (colors: ThemeColors, isDark: boolean) =>
   StyleSheet.create({
     sidebar: {
-      width: 224,
+      width: 234,
       backgroundColor: colors.bgSurface,
       borderRightWidth: 1,
       borderRightColor: colors.borderSubtle,
@@ -124,11 +147,17 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      paddingHorizontal: 6,
+      paddingHorizontal: 8,
       paddingBottom: 18,
-      marginBottom: 12,
+      marginBottom: 14,
       borderBottomWidth: 1,
       borderBottomColor: colors.borderSubtle,
+      ...(Platform.OS === 'web'
+        ? ({ cursor: 'pointer', transition: 'opacity 0.16s ease' } as object)
+        : {}),
+    },
+    brandHover: {
+      opacity: 0.88,
     },
     brandName: {
       fontFamily: fonts.titleExtraBold,
@@ -155,36 +184,99 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       alignItems: 'center',
       gap: 11,
       paddingHorizontal: 12,
-      paddingVertical: 11,
-      borderRadius: 12,
+      paddingVertical: 10,
+      borderRadius: 13,
       borderWidth: 1,
       borderColor: 'transparent',
+      position: 'relative',
+      ...(Platform.OS === 'web'
+        ? ({
+            transition: 'all 0.18s cubic-bezier(0.22, 1, 0.36, 1)',
+            cursor: 'pointer',
+          } as object)
+        : {}),
     },
     navItemActive: {
-      backgroundColor: colors.royalSoft,
+      backgroundColor: isDark
+        ? 'rgba(37, 99, 235, 0.30)'
+        : 'rgba(37, 99, 235, 0.14)',
       borderColor: isDark
-        ? 'rgba(147, 197, 253, 0.35)'
-        : 'rgba(37, 99, 235, 0.32)',
+        ? 'rgba(147, 197, 253, 0.46)'
+        : 'rgba(37, 99, 235, 0.36)',
+      ...(Platform.OS === 'web'
+        ? ({
+            backdropFilter: 'blur(16px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+            boxShadow: isDark
+              ? 'inset 0 1px 0 rgba(255,255,255,0.16), 0 4px 16px rgba(37,99,235,0.28)'
+              : 'inset 0 1px 0 rgba(255,255,255,0.8), 0 4px 14px rgba(37,99,235,0.14)',
+          } as object)
+        : {}),
     },
-    navItemHover: glassMenuHoverStyle(isDark),
+    navItemHover: {
+      backgroundColor: isDark
+        ? 'rgba(37, 99, 235, 0.22)'
+        : 'rgba(191, 219, 254, 0.65)',
+      borderColor: isDark
+        ? 'rgba(147, 197, 253, 0.38)'
+        : 'rgba(59, 130, 246, 0.36)',
+      transform: [{ translateX: 2 }],
+      ...(Platform.OS === 'web'
+        ? ({
+            backdropFilter: 'blur(16px) saturate(160%)',
+            WebkitBackdropFilter: 'blur(16px) saturate(160%)',
+            boxShadow: isDark
+              ? 'inset 0 1px 0 rgba(255,255,255,0.14), 0 4px 14px rgba(37,99,235,0.22)'
+              : 'inset 0 1px 0 rgba(255,255,255,0.8), 0 4px 12px rgba(37,99,235,0.12)',
+          } as object)
+        : {}),
+    },
+    navItemPressed: {
+      transform: [{ scale: 0.98 }],
+      backgroundColor: isDark
+        ? 'rgba(59, 130, 246, 0.42)'
+        : 'rgba(147, 197, 253, 0.78)',
+      borderColor: isDark
+        ? 'rgba(191, 219, 254, 0.72)'
+        : 'rgba(37, 99, 235, 0.55)',
+    },
+    activeLeftBar: {
+      position: 'absolute',
+      left: 0,
+      width: 3.5,
+      height: 22,
+      borderTopRightRadius: 4,
+      borderBottomRightRadius: 4,
+      backgroundColor: isDark ? '#93c5fd' : colors.royal,
+    },
+    navIconBox: {
+      width: 30,
+      height: 30,
+      borderRadius: 9,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    navIconBoxActive: {
+      backgroundColor: isDark
+        ? 'rgba(147, 197, 253, 0.14)'
+        : 'rgba(37, 99, 235, 0.12)',
+    },
     navLabel: {
       fontFamily: fonts.semiBold,
       fontSize: 13,
       color: colors.textSecondary,
     },
     navLabelActive: {
-      fontFamily: fonts.bold,
-      color: colors.textPrimary,
+      fontFamily: fonts.extraBold,
+      color: isDark ? '#f8fafc' : colors.royal,
     },
     accountCard: {
+      ...glassCardStyle(isDark),
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       padding: 10,
-      borderRadius: 12,
-      backgroundColor: colors.bgElevated,
-      borderWidth: 1,
-      borderColor: colors.borderSubtle,
+      borderRadius: 14,
     },
     sideAvatarImg: {
       width: 34,
